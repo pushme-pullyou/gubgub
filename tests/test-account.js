@@ -14,7 +14,7 @@ const threeRepos = { total_count: 3, items: [
 
 // answer( url ) → [ status, body, headers ]. fn gets a page to work with; `open()` loads the account (again).
 const withAccount = async ( answer, fn, owner = 'someone', show = null, readme = '' ) => {
-  const original = { request: GitHub.request, storage: GitHub.storage, saved: Saved.storage, now: Saved.now };
+  const original = { request: GitHub.request, storage: GitHub.storage, saved: Saved.storage, now: Saved.now, go: AccountView.go };
   const kept = new Map();
   const page = { readme, asked: [], clock: Date.parse( '2026-12-16T12:00:00' ), kept };
   GitHub.storage = () => ( { getItem: () => null, setItem: () => {}, removeItem: () => {} } );
@@ -31,13 +31,16 @@ const withAccount = async ( answer, fn, owner = 'someone', show = null, readme =
     return new Response( JSON.stringify( body ), { status, headers } );
   };
   page.answer = answer;
+  AccountView.go = ( url ) => { page.wentTo = url; };
   const box = document.createElement( 'div' );
   document.body.append( box );
   page.find = ( selector ) => box.querySelector( selector );
+  page.element = () => box;
   page.names = () => [ ...box.querySelectorAll( '.collections .item-name' ) ].map( ( link ) => link.textContent );
   page.open = async () => {
     if ( box.innerHTML ) { AccountView.unmount(); }
     page.asked.length = 0;
+    page.wentTo = '';
     await AccountView.mount( box, { owner, show } );
   };
   try { await page.open(); await fn( page ); } finally {
@@ -45,6 +48,7 @@ const withAccount = async ( answer, fn, owner = 'someone', show = null, readme =
     box.remove();
     Object.assign( GitHub, { request: original.request, storage: original.storage } );
     Object.assign( Saved, { storage: original.saved, now: original.now } );
+    AccountView.go = original.go;
   }
 };
 
@@ -60,16 +64,18 @@ const fourCommits = { total_count: 500, items: [
   fakeCommit( 'a3', 'Someone/alpha', '2026-12-15T23:00:00', 'First', '' ),
 ] };
 const searchAnswer = ( url, repos = threeRepos ) => ( isCommits( url ) ? fourCommits : repos );
-const normal = ( url ) => [ 200, isSearch( url ) ? searchAnswer( url ) : fakeProfile ];
+// The two requests that find out which buttons to show. Someone has nothing there.
+const isLook = ( url ) => /\/(orgs|members|projectsV2)\?/.test( url );
+const normal = ( url ) => [ 200, isSearch( url ) ? searchAnswer( url ) : isLook( url ) ? [] : fakeProfile ];
 const type = ( input, value, event = 'input' ) => { input.value = value; input.dispatchEvent( new Event( event ) ); };
 
-test( 'account: shows who it is and their repos, newest push first, for one counted request', () => withAccount( normal, ( page ) => {
+test( 'account: shows who it is and their repos, newest push first, for three counted requests', () => withAccount( normal, ( page ) => {
   assertEqual( page.find( '.profile h1' ).textContent, 'Some One' );
   assertEqual( [ page.find( '.profile a' ).href, page.find( '.profile h1 a' ).href ], [ 'https://github.com/Someone', 'https://example.com/' ], 'the picture, then the name:' );
   assertEqual( page.find( '.profile' ).querySelectorAll( 'a' ).length, 2, 'links:' );
   assertEqual( page.names(), [ 'gamma', 'beta', 'alpha' ] );
-  assertEqual( page.asked.filter( ( url ) => ! isSearch( url ) ).length, 1, 'counted requests:' );
-  assertEqual( page.asked.length, 3 );
+  assertEqual( page.asked.filter( ( url ) => ! isSearch( url ) ).length, 3, 'counted requests:' );
+  assertEqual( page.asked.length, 5 );
 } ) );
 
 test( 'account: without a website, the name leads to the Pages address, if there is a home repo', async () => {
@@ -104,12 +110,12 @@ test( 'saved copies: free for 10 minutes, then only the searches, and the profil
   assertEqual( page.asked.map( isSearch ), [ true, true ], 'after 11 minutes:' );
   page.clock += 25 * 60 * Saved.minute;
   await page.open();
-  assertEqual( page.asked.length, 3, 'after a day:' );
+  assertEqual( page.asked.length, 5, 'after a day:' );
 } ) );
 
 test( 'saved copies: the newest are kept, clear removes them, and a full storage breaks nothing', () => withAccount( normal, ( page ) => {
-  for ( let i = 0; i < 70; i += 1 ) { page.clock += 1; Saved.write( `repos:n${ i }`, {} ); }
-  assertEqual( [ Object.keys( Saved.all() ).length, Saved.read( 'repos:n0' ), Boolean( Saved.read( 'REPOS:N69' ) ) ], [ Saved.most, null, true ] );
+  for ( let i = 0; i < Saved.most + 10; i += 1 ) { page.clock += 1; Saved.write( `repos:n${ i }`, {} ); }
+  assertEqual( [ Object.keys( Saved.all() ).length, Saved.read( 'repos:n0' ), Boolean( Saved.read( `REPOS:N${ Saved.most + 9 }` ) ) ], [ Saved.most, null, true ] );
   Saved.clear();
   assertEqual( Saved.all(), {} );
   Saved.storage = () => ( { getItem: () => null, setItem: () => { throw new Error( 'full' ); } } );
@@ -250,10 +256,9 @@ const withOrgs = ( url ) => ( url.includes( '/orgs' )
   ? [ 200, [ { login: 'zeta', avatar_url: 'data:,', description: null }, { login: 'Club', avatar_url: 'data:,', description: '<b>Us</b>' } ] ] : normal( url ) );
 const typeLinks = ( page ) => [ ...page.find( '.collections .types' ).querySelectorAll( 'a' ) ];
 
-test( 'organizations: offered before repos, and not asked for until chosen', () => withAccount( withOrgs, ( page ) => {
+test( 'organizations: offered before repos', () => withAccount( withOrgs, ( page ) => {
   assertEqual( typeLinks( page ).map( ( link ) => [ link.textContent, new URL( link.href ).searchParams.get( 'show' ), link.hasAttribute( 'aria-current' ) ] ),
-    [ [ 'Organizations', 'orgs', false ], [ 'Repos', null, true ], [ 'Projects', 'projects', false ], [ 'Packages ↗', null, false ] ] );
-  assert( ! page.asked.some( ( url ) => url.includes( '/orgs' ) ), 'organizations were asked for' );
+    [ [ 'Organizations', 'orgs', false ], [ 'Repos', null, true ] ] );
 } ) );
 
 test( 'organizations: listed A to Z, each leading to its own Account page', () => withAccount( withOrgs, ( page ) => {
@@ -268,15 +273,14 @@ test( 'organizations: listed A to Z, each leading to its own Account page', () =
 
 // An organization with so many people; GitHub gives them 100 at a time.
 const withPeople = ( count ) => ( url ) => {
-  if ( isSearch( url ) ) { return normal( url ); }
+  if ( isSearch( url ) || url.includes( '/projectsV2' ) ) { return normal( url ); }
   if ( ! url.includes( '/members' ) ) { return [ 200, { ...fakeProfile, type: 'Organization' } ]; }
   const start = ( Number( new URL( url ).searchParams.get( 'page' ) ) - 1 ) * 100;
   return [ 200, Array.from( { length: Math.min( 100, count - start ) }, ( _, i ) => ( { login: `person${ start + i }`, avatar_url: 'data:,' } ) ) ];
 };
 
-test( 'people: an organization has them where a person has organizations, and they wait until chosen', () => withAccount( withPeople( 2 ), ( page ) => {
-  assertEqual( typeLinks( page ).map( ( link ) => [ link.textContent, new URL( link.href ).searchParams.get( 'show' ) ] ), [ [ 'People', 'people' ], [ 'Repos', null ], [ 'Projects', 'projects' ], [ 'Packages ↗', null ] ] );
-  assert( ! page.asked.some( ( url ) => url.includes( '/members' ) ), 'people were asked for' );
+test( 'people: an organization has them where a person has organizations', () => withAccount( withPeople( 2 ), ( page ) => {
+  assertEqual( typeLinks( page ).map( ( link ) => [ link.textContent, new URL( link.href ).searchParams.get( 'show' ) ] ), [ [ 'People', 'people' ], [ 'Repos', null ] ] );
 }, 'club' ) );
 
 test( 'people: each leads to their own Account page', () => withAccount( withPeople( 2 ), ( page ) => {
@@ -316,7 +320,7 @@ test( 'narrow: a button for each language and topic, the most common first, for 
   assertEqual( narrowText( page ), [ 'C 3', 'Python 1', 'space 2', 'web 2', '+1 more' ], 'a topic on one repo is tucked away:' );
   press( page, '+1' );
   assertEqual( narrowText( page ).slice( 2 ), [ 'space 2', 'web 2', '<b> 1', 'fewer' ] );
-  assertEqual( page.asked.length, 3 );
+  assertEqual( page.asked.filter( isSearch ).length, 2 );
 } ) );
 
 test( 'narrow: a language and a topic work together, and a second click undoes one', () => withRepos( fiveRepos, ( page ) => {
@@ -344,7 +348,35 @@ test( 'narrow: a long row is cut short until asked for, and says which repos it 
   } );
 } );
 
-// ── Projects and packages ──
+// ── One repo: straight to its files ──
+
+const oneRepo = ( extra ) => ( url ) => ( isSearch( url ) ? [ 200, searchAnswer( url, { total_count: 1, items: [ fakeRepo( 'site', { default_branch: 'trunk', ...extra } ) ] } ) ]
+  : isLook( url ) ? [ 200, [] ] : [ 200, { ...fakeProfile, public_repos: 1, followers: 1 } ] );
+
+test( 'one repo: a guest\'s account opens on its files, and asks for nothing more', () => withAccount( oneRepo(), async ( page ) => {
+  const { owner, repo, branch } = Router.parse( page.wentTo );
+  assertEqual( [ owner, repo, branch ], [ 'someone', 'site', 'trunk' ] );
+  assert( ! page.asked.some( isLook ), 'asked which buttons to show' );
+  await page.open();
+  assert( page.wentTo, 'the saved copy didn\'t do it' );
+} ) );
+
+test( 'one repo: the way back names a list, and that stays, in good English', () => withAccount( oneRepo(), ( page ) => {
+  assertEqual( page.wentTo, '' );
+  assertEqual( new URL( Shell.accountUrl( 'someone' ) ).search, '?owner=someone&show=repos' );
+  const links = [ ...page.element().querySelectorAll( '.types a' ) ].map( ( link ) => new URL( link.href ).searchParams.get( 'show' ) );
+  assert( links.length && links.every( Boolean ), `a button leads away: ${ JSON.stringify( links ) }` );
+  assertEqual( page.find( '.profile p.facts' ).textContent, '1 public repo · 1 follower' );
+}, 'someone', 'repos', '# Hello' ) );
+
+test( 'one repo: the owner\'s front page, an empty repo, and two repos all stay', async () => {
+  const stays = ( page ) => assertEqual( page.wentTo, '' );
+  await withSettings( { owner: 'someone' }, () => withAccount( oneRepo(), stays ) );
+  await withAccount( oneRepo( { size: 0 } ), stays );
+  await withAccount( normal, stays );
+} );
+
+// ── Projects and packages, and which buttons show ──
 
 const fakeProject = ( number, title, extra = {} ) => ( { number, title, state: 'open', updated_at: '2026-12-15T12:00:00Z', short_description: null, description: null,
   owner: { login: 'Club', type: 'Organization' }, ...extra } );
@@ -365,14 +397,38 @@ test( 'projects: an account without any says so', () => withAccount( withProject
   assertEqual( page.find( '.collections .list' ).textContent, 'No public projects.' );
 }, 'club', 'projects' ) );
 
-test( 'packages: a link to GitHub, and never a list here', async () => {
+test( 'packages: only when the setting asks for it, as a link to GitHub', () => withSettings( { show: [ 'repos', 'packages' ] }, async () => {
   const packages = ( page ) => typeLinks( page ).find( ( link ) => link.textContent.startsWith( 'Packages' ) ).href;
   await withAccount( normal, ( page ) => {
     assertEqual( packages( page ), 'https://github.com/someone?tab=packages' );
     assertEqual( page.find( '.collections h2' ).textContent, 'Repos' );
   }, 'someone', 'packages' );
   await withAccount( withPeople( 0 ), ( page ) => assertEqual( packages( page ), 'https://github.com/orgs/club/packages' ), 'club' );
+} ) );
+
+const buttons = ( page ) => typeLinks( page ).map( ( link ) => link.textContent );
+
+test( 'buttons: none for what an account doesn\'t have, and the answer is kept for a day', () => withAccount( normal, async ( page ) => {
+  assertEqual( buttons( page ), [] );
+  page.answer = withOrgs;
+  page.clock += 23 * 60 * Saved.minute;
+  await page.open();
+  assert( ! page.asked.some( isLook ), 'asked again within the day' );
+  page.clock += 2 * 60 * Saved.minute;
+  await page.open();
+  assertEqual( buttons( page ), [ 'Organizations', 'Repos' ], 'a day later:' );
+} ) );
+
+test( 'buttons: Projects shows when there are some, and when GitHub doesn\'t say', async () => {
+  await withAccount( withProjects( [ fakeProject( 1, 'Board' ) ] ), ( page ) => assertEqual( buttons( page ), [ 'Repos', 'Projects' ] ), 'club' );
+  await withAccount( ( url ) => ( isLook( url ) ? [ 403, {} ] : normal( url ) ), ( page ) => assertEqual( buttons( page ), [ 'Organizations', 'Repos', 'Projects' ] ) );
 } );
+
+test( 'buttons: an address that names an empty list still shows it, with the way back to repos', () => withAccount( withProjects( [] ),
+  ( page ) => assertEqual( buttons( page ), [ 'Repos', 'Projects' ] ), 'club', 'projects' ) );
+
+test( 'buttons: the owner\'s organizations setting is enough for Organizations', () => withSettings( { owner: 'someone', organizations: [ 'my-club' ] },
+  () => withAccount( normal, ( page ) => assertEqual( buttons( page ), [ 'Organizations', 'Repos' ] ) ) ) );
 
 test( 'projects: a token that can\'t see them is left out the second time', () => withAccount( withProjects( [ fakeProject( 1, 'Board' ) ] ), async ( page ) => {
   const { request, storage } = GitHub;

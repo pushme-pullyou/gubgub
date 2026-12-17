@@ -13,7 +13,7 @@ const Repos = {
     const items = found.items.map( ( repo ) => ( {
       owner: repo.owner.login, type: repo.owner.type, avatar: repo.owner.avatar_url,
       name: repo.name, branch: repo.default_branch, about: repo.description || '', language: repo.language || '', topics: repo.topics || [],
-      stars: repo.stargazers_count, pushed: repo.pushed_at || '', fork: repo.fork, archived: repo.archived, private: repo.private,
+      stars: repo.stargazers_count, pushed: repo.pushed_at || '', fork: repo.fork, archived: repo.archived, private: repo.private, empty: repo.size === 0,
     } ) );
     return { items, total: Math.min( found.total_count, 1000 ), none: 'No public repos.' };   // a search stops at 1,000
   },

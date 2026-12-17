@@ -11,7 +11,7 @@ GubGub is a site for one GitHub user or organization. It shows who they are, eve
 * **Welcome** ~ the README of the owner's home repository, `name.github.io`, or else the one on their GitHub profile
 * **Organizations or people** ~ a person's organizations, or an organization's people. Each leads to its own page
 * **Repos** ~ narrowed by language or topic, with a filter, and the owner's featured repos first. Click a repo to read its README beside the list, and use ↑ ↓ to go through them
-* **Projects and packages** ~ a list of their GitHub projects, and a link to their packages
+* **Projects** ~ a list of their GitHub projects. A link to their packages can be turned on in the settings
 * **Commits** ~ their latest 100, across every repo
 * **Files** ~ any repo as a file tree, with each file shown the way [TooToo](https://github.com/pushme-pullyou/tootoo) shows it
 
@@ -19,7 +19,7 @@ To look at someone else, choose **?** and type a name.
 
 ## Make it yours
 
-GubGub is one file. To install it, download the latest release, [GubGub r1](https://pushme-pullyou.github.io/gubgub/releases/r1/index.html) (right-click, **Save link as**), and put it in your `name.github.io` repository as `index.html`. If that repository already has an `index.html`, keep a copy of it first.
+GubGub is one file. To install it, download the latest release, [GubGub r2](https://pushme-pullyou.github.io/gubgub/releases/r2/index.html) (right-click, **Save link as**), and put it in your `name.github.io` repository as `index.html`. If that repository already has an `index.html`, keep a copy of it first.
 
 It works out whose page it is from the address, so every setting is optional. They are near the top of the file: featured repos, hidden repos, hidden folders, organizations that GitHub doesn't show, colors, fonts and more.
 
@@ -37,7 +37,7 @@ To see yours before installing anything, open this address with your GitHub name
 
 Links to the April 2026 version, such as `#pushme-pullyou/tootoo`, no longer work here.
 
-GitHub allows 60 requests an hour and 10 searches a minute without a token. GubGub uses one request and two searches for an account, and remembers the answers for a while. If you run out, or want to see your private repos, add a token with ⚙️. It is saved only in your browser. Point at ⚙️ to see how many requests you have left this hour.
+GitHub allows 60 requests an hour and 10 searches a minute without a token. GubGub uses three requests and two searches for an account, and remembers the answers for a while. If you run out, or want to see your private repos, add a token with ⚙️. It is saved only in your browser. Point at ⚙️ to see how many requests you have left this hour.
 
 The [April 2026 version](https://pushme-pullyou.github.io/gubgub/april/) still has gists and statistics, until they return here.
 
@@ -56,6 +56,12 @@ Edit `src/`, then run `run-tests.ps1`: it builds `app/index.html`, the latest Gu
 ## Changelog
 
 ### 2026-12-16
+
+**r2**
+
+* A link with only a repo, such as `?repo=pages`, opens that repo of the owner's, as it does in TooToo. r1 showed the front page
+* Organizations, People and Projects get a button only when there is something in them, and Packages only when the settings ask for it
+* A guest with only one repo opens straight on its files
 
 **r1**, the first release you can install. Compared with the April version:
 

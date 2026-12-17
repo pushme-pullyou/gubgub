@@ -56,9 +56,10 @@ const Settings = {
   // ── What an address shows ──
 
   // No ?owner= means this GubGub's owner: their Account page, or with '#blog/x.md' that file in their home repo.
+  // '?repo=pages' without an owner is the owner's too, as in TooToo.
   pageFor: ( href = location.href ) => {
     const { owner, repo, branch, path } = Router.parse( href );
-    if ( owner ) { return { owner, repo, branch }; }
+    if ( owner || repo ) { return { owner: owner || SETTINGS.owner, repo, branch }; }
     return path ? { owner: SETTINGS.owner, repo: SETTINGS.repo, branch: 'HEAD' } : { owner: SETTINGS.owner, repo: '', branch: '' };
   },
 

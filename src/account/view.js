@@ -7,10 +7,10 @@ const AccountView = {
   collections: [ Orgs, People, Repos, Projects, Packages ],   // add a type of thing that exists here
   activity: [ Welcome, Commits ],   // add a type of thing that happened here
 
-  // A side's types. The 'show' setting can choose and order them; a side it doesn't mention keeps all of its own.
+  // A side's types. The 'show' setting can choose and order them; a side it doesn't mention keeps its own.
   typesOf: ( side ) => {
     const chosen = SETTINGS.show.map( ( name ) => AccountView[ side ].find( ( type ) => type.name === name ) ).filter( Boolean );
-    return chosen.length ? chosen : AccountView[ side ];
+    return chosen.length ? chosen : AccountView[ side ].filter( ( type ) => ! type.onRequest );
   },
 
   // The ones that can show here: not those that only link to GitHub.
@@ -45,7 +45,7 @@ const AccountView = {
     const find = ( selector ) => element.querySelector( selector );
     element.classList.add( 'account-view' );
     element.innerHTML = AccountView.layout();
-    const page = { owner, element, box: find( '.profile' ), profile: null, profileError: null };
+    const page = { owner, element, box: find( '.profile' ), profile: null, profileError: null, has: {} };
     AccountView.page = page;
     AccountView.unmountShell = Shell.mount( { header: find( '.app-header' ), footer: find( '.app-footer' ), panel: find( '.panel' ), notice: find( '.update-notice' ) } );
     Router.setRepo( { owner } );
@@ -63,9 +63,39 @@ const AccountView = {
     Columns.mount( find( '.columns' ) );
     Preview.mount( page );
     page.profileLoaded = AccountView.loadProfile( page );
-    page.collectionsLoaded = List.load( page.collections );
-    await Promise.all( [ page.profileLoaded, page.collectionsLoaded, AccountView.openActivity( page ) ] );
+    page.collectionsLoaded = List.load( page.collections ).then( () => {
+      page.leaving = ! show && AccountView.onlyRepo( page );
+      if ( page.leaving ) { AccountView.go( Shell.pageUrl( owner, page.leaving.name, page.leaving.branch ) ); }
+    } );
+    await Promise.all( [ page.profileLoaded, page.collectionsLoaded, AccountView.openActivity( page ), AccountView.lookForMore( page ) ] );
     if ( AccountView.who( page ).type ) { NameBox.remember( AccountView.who( page ).login ); }
+  },
+
+  // A guest with one repo: a list of one is no use, so the page goes straight to its files. An address with
+  // ?show= stays here. The owner's front page stays too, and so does an empty repo, which has no files to show.
+  onlyRepo: ( page ) => {
+    const { type, found } = page.collections;
+    const isOne = type === Repos && found?.total === 1 && ! Settings.isHome( page.owner );
+    return isOne && found.items[ 0 ] && ! found.items[ 0 ].empty ? found.items[ 0 ] : null;
+  },
+  go: ( url ) => location.replace( url ),   // replace: Back skips this page. Tests swap in a fake
+
+  // Some types are often empty, and get a button only when there is something in them. Finding out costs a request
+  // for each, so the answer is kept for a day. When GitHub doesn't answer, the button shows: there may be something.
+  lookForMore: async ( page ) => {
+    await Promise.all( [ page.profileLoaded, page.collectionsLoaded ] );
+    const kind = AccountView.who( page ).type;
+    const types = AccountView.typesOf( 'collections' ).filter( ( type ) => type.oftenEmpty && type !== page.collections.type && ( ! type.only || type.only === kind ) );
+    if ( ! kind || page.leaving ) { return; }
+    await Promise.all( types.map( async ( type ) => {
+      const name = `${ type.name }:${ page.owner }`;
+      try {
+        const copy = Saved.read( name );
+        const { items } = ( Saved.isOlderThan( copy, 24 * 60 ) ? Saved.write( name, await type.load( page ) ) : copy ).data;
+        page.has[ type.name ] = items.length > 0 || Boolean( type.adds?.( page.owner, items ).length );
+      } catch ( error ) { page.has[ type.name ] = true; }
+      AccountView.drawTypes( page, 'collections' );
+    } ) );
   },
 
   // The welcome is a page, the other types are lists. Without a README there is no welcome, and the next type takes its place.
@@ -139,11 +169,12 @@ const AccountView = {
   // The row of type buttons: ordinary links, so each choice has an address. None until a side has two types to offer.
   drawTypes: ( page, side ) => {
     const kind = AccountView.who( page ).type;
-    const types = AccountView.typesOf( side ).filter( ( type ) => ( ! type.only || type.only === kind ) && ! ( type === Welcome && page.noWelcome ) );
+    const types = AccountView.typesOf( side ).filter( ( type ) => ( ! type.only || type.only === kind ) && ! ( type === Welcome && page.noWelcome )
+      && ( ! type.oftenEmpty || type === page[ side ].type || page.has[ type.name ] ) );
     // Choosing on one side leaves the other side as it is.
     const link = ( type ) => {
       if ( type.link ) { return `<a class="button" href="${ Shell.escape( type.link( page.owner, kind ) ) }" title="On GitHub">${ type.label }</a>`; }
-      const url = new URL( Shell.pageUrl( page.owner ) );
+      const url = new URL( AccountView.reposOf( page ).length === 1 ? Shell.accountUrl( page.owner ) : Shell.pageUrl( page.owner ) );
       const show = [ 'collections', 'activity' ].map( ( each ) => [ each, each === side ? type : page[ each ].type ] )
         .filter( ( [ each, shown ] ) => shown !== AccountView.startOf( each ) && ! ( each === 'activity' && page.noWelcome ) ).map( ( [ , shown ] ) => shown.name );
       if ( show.length ) { url.searchParams.set( 'show', show.join( ' ' ) ); }
@@ -170,10 +201,11 @@ const AccountView = {
     const name = esc( who.name || who.login );
     const github = `https://github.com/${ esc( encodeURIComponent( who.login ) ) }`;
     const site = esc( AccountView.siteOf( page, who ) );
+    const count = ( number, word ) => ( number === undefined ? '' : `${ number.toLocaleString() } ${ word }${ number === 1 ? '' : 's' }` );
     const facts = [
       who.type === 'Organization' ? 'Organization' : '',
-      who.repos === undefined ? '' : `${ who.repos.toLocaleString() } public repos`,
-      who.followers === undefined ? '' : `${ who.followers.toLocaleString() } followers`,
+      count( who.repos, 'public repo' ),
+      count( who.followers, 'follower' ),
       esc( who.location || '' ),
     ];
     // An unknown account is reported by the lists, so the header says nothing more about it.

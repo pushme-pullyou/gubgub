@@ -9,7 +9,7 @@ const People = {
   only: 'Organization',
   note: 'Only the members GitHub shows. People can keep a membership private.',
 
-  // This one counts against the 60 an hour, so it is asked for only when chosen.
+  // This one counts against the 60 an hour.
   // GitHub doesn't say how many there are: a full page means there may be more.
   load: async ( { owner }, page = 1 ) => {
     const found = await AccountApi.get( `/orgs/${ encodeURIComponent( owner ) }/members?per_page=100&page=${ page }`, owner );

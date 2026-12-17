@@ -74,6 +74,13 @@ const Shell = {
   pageUrl: ( owner, repo = '', branch = '' ) => Router.build( { owner: repo || ! Settings.isHome( owner ) ? owner : '', repo, branch },
     location.href.split( /[?#]/ )[ 0 ] + ( SETTINGS.trying ? `?for=${ SETTINGS.trying }` : '' ) ),
 
+  // A guest with one repo opens on that repo (view.js), so a link back to their account page has to ask for it.
+  accountUrl: ( owner ) => {
+    const url = new URL( Shell.pageUrl( owner ) );
+    if ( ! Settings.isHome( owner ) ) { url.searchParams.set( 'show', 'repos' ); }
+    return url.href;
+  },
+
   // 'notes.txt · pages · Theo Armour', without empty parts or repeats.
   setTitle: ( ...parts ) => { document.title = [ ...new Set( [ ...parts, Shell.ownerName() ].filter( Boolean ) ) ].join( ' · ' ); },
 
@@ -93,7 +100,7 @@ const Shell = {
     const esc = Shell.escape;
     const { owner, repo, branch } = state;
     if ( Shell.el.where ) {
-      Shell.el.where.innerHTML = `<a href="${ esc( Shell.pageUrl( owner ) ) }" title="All of ${ esc( owner ) }'s repos">${ esc( owner ) }</a> /
+      Shell.el.where.innerHTML = `<a href="${ esc( Shell.accountUrl( owner ) ) }" title="All about ${ esc( owner ) }">${ esc( owner ) }</a> /
         <a href="${ esc( Shell.pageUrl( owner, repo, branch ) ) }" title="Back to the repo's README">${ esc( repo ) }</a>
         <a class="github-link" href="https://github.com/${ esc( Router.encodePath( `${ owner }/${ repo }` ) ) }" title="This repo on GitHub" aria-label="This repo on GitHub">${ Shell.githubMark }</a>`;
     }

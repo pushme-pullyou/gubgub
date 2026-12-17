@@ -4,9 +4,10 @@ const Projects = {
 
   name: 'projects',
   label: 'Projects',
+  oftenEmpty: true,
   note: 'The newest 100 at most.',
 
-  // One request, against the 60 an hour, so it is asked for only when chosen. It works for organizations too.
+  // One request, against the 60 an hour. It works for organizations too.
   load: async ( { owner } ) => {
     const found = await AccountApi.projects( owner );
     const items = found.map( ( project ) => ( {

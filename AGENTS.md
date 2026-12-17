@@ -14,7 +14,7 @@ GubGub is a site for one GitHub account, a user or an organization: who they are
 - **Beginner-readable.** Plain names, short functions, and a one-line comment for any rule that isn't obvious.
 - **Size budget:** about 300 lines per file, and about 1,600 lines of GubGub's own JavaScript and CSS. `run-tests.ps1` prints the counts. If a change would break the budget, stop and say so.
 - **Show what GitHub sends as text.** Names, descriptions and commit messages go through `Shell.escape`.
-- **Mind the limits.** Without a token, GitHub allows 60 requests an hour and 10 searches a minute. Nothing beyond the first screen loads until it is chosen (SPEC.md §5).
+- **Mind the limits.** Without a token, GitHub allows 60 requests an hour and 10 searches a minute. Nothing beyond the first screen loads until it is chosen, except to find out which buttons to show (SPEC.md §5).
 
 ## Adding a type (gists, issues …)
 

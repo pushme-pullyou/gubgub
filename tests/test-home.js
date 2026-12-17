@@ -33,6 +33,8 @@ test( 'addresses: bare is the owner, a bare #path is a file in the home repo, ?o
   assertEqual( shows( '' ), [ owner, '', '' ] );
   assertEqual( shows( '?show=orgs' ), [ owner, '', '' ] );
   assertEqual( shows( '#blog/README.md' ), [ owner, repo, 'HEAD' ] );
+  assertEqual( shows( '?repo=pages' ), [ owner, 'pages', '' ] );
+  assertEqual( shows( '?repo=pages&branch=devel#docs/x.md' ), [ owner, 'pages', 'devel' ] );
   assertEqual( shows( '?owner=nasa' ), [ 'nasa', '', '' ] );
   assertEqual( shows( '?owner=nasa&repo=fprime&branch=devel#docs/x.md' ), [ 'nasa', 'fprime', 'devel' ] );
 } );

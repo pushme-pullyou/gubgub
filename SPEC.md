@@ -124,7 +124,7 @@ A block near the top of `index.html`, between `GUBGUB-CONFIG-START` and `GUBGUB-
 | `hiddenRepos` | Repos left out of the list | None |
 | `hiddenFolders` | Folders left out of the file list, by name, at any depth. A link to a file inside one still opens it | None. Names that start with a dot are always left out |
 | `organizations` | The owner's organizations that GitHub doesn't show (§5), to add to their list. Everyone who opens the page sees the names | None |
-| `show` | Which types appear, and in what order: `'orgs'`, `'people'`, `'repos'`, `'projects'`, `'packages'`, `'welcome'`, `'commits'` | All, big to small |
+| `show` | Which types appear, and in what order: `'orgs'`, `'people'`, `'repos'`, `'projects'`, `'packages'`, `'welcome'`, `'commits'` | All, big to small, except `'packages'`, which shows only when it is named here |
 | `appName`, `subtitle`, `description`, colors, fonts, icon, dark mode, links, `storagePrefix` | The same as in TooToo. `description` shows after the owner's name, in About and in search results; `subtitle` replaces it after the name | The full name, and the description on GitHub |
 
 `featured`, `hiddenRepos` and `hiddenFolders` apply only to the owner's own repos. `featured` reorders the repos loaded so far, 100 at a time.
@@ -138,8 +138,9 @@ A block near the top of `index.html`, between `GUBGUB-CONFIG-START` and `GUBGUB-
 | `index.html` | The front page: the owner's account |
 | `index.html#blog/README.md` | That file in the owner's home repo |
 | `?owner=theo-armour&repo=pages` | Repo page, opened on its README |
+| `?repo=pages` | The same, for one of the owner's own repos |
 | `?owner=theo-armour&repo=pages#docs/notes.md` | Repo page, opened on that file |
-| `?owner=pushme-pullyou` | A guest's account page |
+| `?owner=pushme-pullyou` | A guest's account page. If they have only one repo, its repo page (below) |
 | `?for=ladybug-tools` | **Trying GubGub without installing it:** the page as it would look if that account owned it |
 
 **Trying it** (Theo, 2026-12-16). The name in the address wins over the `owner` in the file, because the reader wants to see their own GubGub. The file's other settings, such as its title, colors and featured repos, stay behind, so it looks like a new install. Every link carries `?for=` along. `?for=` is whose GubGub it is, and `?owner=` is which guest to look at; `?for=nasa&owner=ladybug-tools` is both. `#owner=ladybug-tools` also works and turns into `?for=`, but we don't show it to people: it is one character away from `?owner=`, which means something else. Since people type these by hand, `#for=`, `#?owner=`, an `@` and a second `?` are understood too. About says whose GubGub is being tried, and how to stop. Only the name can come from the address, never titles or links.
@@ -207,9 +208,11 @@ An organization's page has **People**, GitHub's own word, where a person's has *
   * Forks, archived and private repos are marked
   * **A click on a repo's name shows its README in the panel beside the list,** so many repos can be looked through quickly. ↑ and ↓ go to the next one. **Open all files** there leads to the repo page; a Ctrl-click on the name does too, in a new tab. (Theo, 2026-12-16)
 * **Projects:** the account's GitHub projects, the last updated first, at most the newest 100. Each opens on GitHub
-* **Packages ↗** is only a link to GitHub, which won't list them without a token
+* **Packages ↗** is only a link to GitHub, which won't list them without a token. GubGub can't tell whether there are any, so the button shows only when the `show` setting names it
+* **No buttons for what isn't there** (Theo, 2026-12-16). Organizations, People and Projects get a button only when there is something in them. When GitHub doesn't answer, the button shows
 * **The two panels** scroll separately. The bar between them can be dragged, and its place is remembered. On a phone there is no bar: one panel is above the other
 * **Activity:** things that happened, newest first. The first version has one type, **Commits:** the latest 100, grouped by day and then by repo. Each shows its message and time. The repo name opens the repo page; the message opens the commit on GitHub. The same message several times in a row is one line, such as "Update notes × 10"
+* **A guest with only one repo opens on that repo's files** (Theo, 2026-12-16), since a list of one is no use. The line above the files leads to the account page, with `&show=repos`; any address with `show=` stays there. Back skips the account page. The owner's front page never does this, and an account whose only repo is empty doesn't either
 * **When there is nothing to show,** the page says so plainly: no public repos, no recent commits, or no such account
 
 **Which types earn a place:** the ones that help answer the three questions in §1. Anything else, such as packages, sponsors or stars, can be a plain link to GitHub.
@@ -234,7 +237,7 @@ Checked against the live API on 2026-12-16.
 
 **Why search for the repos?** `/users/{name}/repos` gives the same list but counts against the 60, and it leaves out private repos even when a token can read them. Search includes them. It stops at 1,000 repos for one account.
 
-A person's organizations (`/users/{name}/orgs`) and an organization's people (`/orgs/{name}/members`) count against the 60 too, and so do projects (`/users/{name}/projectsV2`, for organizations as well), so they are asked for only when chosen. A token without the `project` permission gets "not found" for public projects too, so they are then asked for again without it. The welcome and the READMEs of public repos come from `raw.githubusercontent.com`, which doesn't count. A private repo's README goes through the API, with the token.
+A person's organizations (`/users/{name}/orgs`) and an organization's people (`/orgs/{name}/members`) count against the 60 too, and so do projects (`/users/{name}/projectsV2`, for organizations as well). Both are asked for once the profile and repos are in, to know which buttons to show, and the answer is kept for a day. So a new account costs three of the 60. A token without the `project` permission gets "not found" for public projects too, so they are then asked for again without it. The welcome and the READMEs of public repos come from `raw.githubusercontent.com`, which doesn't count. A private repo's README goes through the API, with the token.
 
 **GitHub shows only public memberships** to anyone without a token, and a membership is private until its owner changes it. Checked 2026-12-16:
 
@@ -289,7 +292,7 @@ The latest build, `app/index.html`, is stamped `dev` and never checks.
 
 | Area | First version | Later |
 | --- | --- | --- |
-| **Collections** | Organizations or people, and repos with sort, filter, languages and topics. Projects. A link to packages | Gists |
+| **Collections** | Organizations or people, and repos with sort, filter, languages and topics. Projects. A link to packages, if the owner wants it | Gists |
 | **Activity** | Welcome. Latest 100 commits by day and repo | Issues and pull requests first, then releases and discussions (needs a token). Older commits, a contributions calendar (needs a token) |
 | **Repo** | Everything TooToo's viewer does | Branch switcher, repo stats |
 | **Owner's settings** | The settings block (§4) | Groups of repos |
@@ -354,6 +357,8 @@ Each type of thing is one object, the way each file type is in TooToo's loaders:
 | `show( element, owner, accountType )` | Instead of the parts above, for a type that is a page and not a list. Only Welcome so far; gives `false` when there is nothing to show |
 | `link( owner, accountType )` | Instead of the parts above, for a button that only leads to GitHub. Only Packages so far |
 | `only` | Optional: `'User'` or `'Organization'`, when the type fits only one kind of account |
+| `oftenEmpty` | Optional: `true` when many accounts have none. The button then waits until `load` finds something, which costs a request |
+| `onRequest` | Optional: `true` for a type that shows only when the `show` setting names it |
 
 `view.js` holds the types and knows nothing about any one of them. `list.js` does what every list needs: the filter, sort, saved copy, refresh and "Load more".
 

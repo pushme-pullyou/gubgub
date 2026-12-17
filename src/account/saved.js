@@ -5,7 +5,7 @@
 const Saved = {
 
   minute: 60 * 1000,
-  most: 60,   // about three copies for each of the newest 20 accounts
+  most: 100,   // about five copies for each of the newest 20 accounts
 
   storage: () => window.localStorage,   // tests swap in a fake
   now: () => Date.now(),                // tests set the clock

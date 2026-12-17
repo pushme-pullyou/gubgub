@@ -6,9 +6,10 @@ const Orgs = {
   name: 'orgs',
   label: 'Organizations',
   only: 'User',   // an organization doesn't belong to organizations
+  oftenEmpty: true,
   note: 'Memberships that this person keeps private may be missing.',
 
-  // This one counts against the 60 an hour, so it is asked for only when chosen.
+  // This one counts against the 60 an hour.
   load: async ( { owner } ) => {
     const found = await AccountApi.get( `/users/${ encodeURIComponent( owner ) }/orgs?per_page=100`, owner );
     const items = found.map( ( org ) => ( { login: org.login, avatar: org.avatar_url, about: org.description || '' } ) );
