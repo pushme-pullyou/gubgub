@@ -53,3 +53,10 @@ test( 'updates: a setting turns the check off, and a trial never checks', () => 
   const checks = ( block, href ) => Settings.forTooToo( Settings.read( block, href ) ).checkForUpdates;
   assertEqual( [ checks( {}, 'https://a.github.io/' ), checks( { checkForUpdates: false }, 'https://a.github.io/' ), checks( {}, 'https://a.github.io/?for=b' ) ], [ true, false, false ] );
 } );
+
+test( 'updates: what a TooToo remembered under the same storagePrefix is never offered', () => asRelease( async () => {
+  const kept = { [ `${ CONFIG.storagePrefix }:update` ]: JSON.stringify( { checkedAt: Update.clock(), latest: { release: 'r9', url: 'https://example.com/tootoo' } } ) };
+  Update.storage = () => ( { getItem: ( key ) => kept[ key ] ?? null, setItem: ( key, value ) => { kept[ key ] = value; } } );
+  assertEqual( ( await Update.check() ).release, 'r2' );
+  assertEqual( ( await Update.check() ).release, 'r2', 'from its own memory:' );
+} ) );

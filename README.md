@@ -19,7 +19,7 @@ To look at someone else, choose **?** and type a name.
 
 ## Make it yours
 
-GubGub is one file. To install it, download the latest release, [GubGub r3](https://pushme-pullyou.github.io/gubgub/releases/r3/index.html) (right-click, **Save link as**), and put it in your `name.github.io` repository as `index.html`. If that repository already has an `index.html`, keep a copy of it first.
+GubGub is one file. To install it, download the latest release, [GubGub r4](https://pushme-pullyou.github.io/gubgub/releases/r4/index.html) (right-click, **Save link as**), and put it in your `name.github.io` repository as `index.html`. If that repository already has an `index.html`, keep a copy of it first.
 
 It works out whose page it is from the address, so every setting is optional. They are near the top of the file: featured repos, hidden repos, hidden folders, organizations that GitHub doesn't show, colors, fonts and more.
 
@@ -56,6 +56,10 @@ Edit `src/`, then run `run-tests.ps1`: it builds `app/index.html`, the latest Gu
 ## Changelog
 
 ### 2026-12-16
+
+**r4**
+
+* A GubGub that replaced a TooToo no longer offers TooToo's release, such as "GubGub r9", as its own
 
 **r3**
 

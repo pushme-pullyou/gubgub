@@ -8,6 +8,10 @@ const Releases = {
   END: '<!-- GUBGUB-CONFIG-' + 'END -->',
   release: () => document.querySelector( 'meta[name="gubgub-release"]' )?.content || 'dev',
 
+  // Its own place to remember the newest release. A GubGub that replaced a TooToo can keep the TooToo's storagePrefix,
+  // and would otherwise offer the TooToo's newest release as its own.
+  key: () => `${ CONFIG.storagePrefix }:gubgub-update`,
+
   // TooToo's words, with GubGub's name.
   rename: ( html ) => html.replace( /TooToo/g, 'GubGub' ).replace( /TOOTOO/g, 'GUBGUB' ),
   theirs: { noticeHtml: Update.noticeHtml, onClick: Update.onClick },
@@ -21,4 +25,4 @@ const Releases = {
 
 };
 
-[ 'START', 'END', 'release', 'noticeHtml', 'onClick' ].forEach( ( name ) => { Update[ name ] = Releases[ name ]; } );
+[ 'START', 'END', 'release', 'key', 'noticeHtml', 'onClick' ].forEach( ( name ) => { Update[ name ] = Releases[ name ]; } );
