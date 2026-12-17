@@ -424,6 +424,21 @@ test( 'buttons: Projects shows when there are some, and when GitHub doesn\'t say
   await withAccount( ( url ) => ( isLook( url ) ? [ 403, {} ] : normal( url ) ), ( page ) => assertEqual( buttons( page ), [ 'Organizations', 'Repos', 'Projects' ] ) );
 } );
 
+test( 'projects: when the token can\'t see them and the 60 are used up, it says so, and there is no button', () => withAccount( normal, async ( page ) => {
+  const { request } = GitHub;
+  GitHub.storage = () => ( { getItem: () => 'secret' } );
+  GitHub.request = ( url, options ) => ( ! url.includes( '/projectsV2' ) ? request( url, options )
+    : Promise.resolve( options.headers.Authorization ? new Response( '{}', { status: 404 } )
+      : new Response( '{}', { status: 403, headers: { 'x-ratelimit-reset': String( page.clock / 1000 + 12 * 60 ) } } ) ) );
+  Saved.clear();
+  page.answer = withOrgs;
+  await page.open();
+  assertEqual( buttons( page ), [ 'Organizations', 'Repos' ] );
+  const error = await AccountApi.projects( 'someone' ).catch( ( reason ) => reason );
+  assertEqual( error.message, 'Your token can\'t see projects, so GubGub asked without it, and that limit of 60 an hour is used up. Try again in 12 minutes.' );
+  assertEqual( error.needsToken, false );
+} ) );
+
 test( 'buttons: an address that names an empty list still shows it, with the way back to repos', () => withAccount( withProjects( [] ),
   ( page ) => assertEqual( buttons( page ), [ 'Repos', 'Projects' ] ), 'club', 'projects' ) );
 

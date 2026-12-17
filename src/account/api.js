@@ -11,12 +11,13 @@ const AccountApi = {
     'search-limit': 'GitHub allows 10 searches a minute without a token, and they are used up. {wait}',
     'rate-limit': 'GitHub\'s limit of 60 requests an hour without a token is used up. {wait}',
     'token-limit': 'GitHub has had enough requests from this token for now. {wait}',
+    'project-limit': 'Your token can\'t see projects, so GubGub asked without it, and that limit of 60 an hour is used up. {wait}',
     'bad-token': 'GitHub refused the saved token. Replace it or remove it.',
   },
 
   error: ( kind, blanks = {} ) => Object.assign(
     new Error( AccountApi.messages[ kind ].replace( /\{(\w+)\}/g, ( blank, key ) => blanks[ key ] || '' ).trim() ),
-    { kind, needsToken: [ 'search-limit', 'rate-limit', 'bad-token' ].includes( kind ) } ),
+    { kind, wait: blanks.wait, needsToken: [ 'search-limit', 'rate-limit', 'bad-token' ].includes( kind ) } ),
 
   // 'Try again in 12 minutes.' reset: when the limit starts afresh, in seconds, as GitHub gives it.
   waitText: ( reset ) => {
@@ -45,7 +46,9 @@ const AccountApi = {
     const path = `/users/${ encodeURIComponent( name ) }/projectsV2?per_page=100`;
     try { return await AccountApi.get( path, name ); } catch ( error ) {
       if ( error.kind !== 'not-found' || ! GitHub.getToken() ) { throw error; }
-      return AccountApi.get( path, name, false );
+    }
+    try { return await AccountApi.get( path, name, false ); } catch ( error ) {
+      throw error.kind === 'rate-limit' ? AccountApi.error( 'project-limit', error ) : error;   // the same wait
     }
   },
 

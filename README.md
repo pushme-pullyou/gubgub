@@ -57,6 +57,10 @@ Edit `src/`, then run `run-tests.ps1`: it builds `app/index.html`, the latest Gu
 
 ### 2026-12-16
 
+**Next release**
+
+* With a token that can't see projects, GubGub explains why it can't list them, and leaves the Projects button out until it knows there are some
+
 **r2**
 
 * A link with only a repo, such as `?repo=pages`, opens that repo of the owner's, as it does in TooToo. r1 showed the front page

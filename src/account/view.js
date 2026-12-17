@@ -82,6 +82,7 @@ const AccountView = {
 
   // Some types are often empty, and get a button only when there is something in them. Finding out costs a request
   // for each, so the answer is kept for a day. When GitHub doesn't answer, the button shows: there may be something.
+  // Not when only the token's missing permission is in the way ('project-limit'): that says nothing about the account.
   lookForMore: async ( page ) => {
     await Promise.all( [ page.profileLoaded, page.collectionsLoaded ] );
     const kind = AccountView.who( page ).type;
@@ -93,7 +94,7 @@ const AccountView = {
         const copy = Saved.read( name );
         const { items } = ( Saved.isOlderThan( copy, 24 * 60 ) ? Saved.write( name, await type.load( page ) ) : copy ).data;
         page.has[ type.name ] = items.length > 0 || Boolean( type.adds?.( page.owner, items ).length );
-      } catch ( error ) { page.has[ type.name ] = true; }
+      } catch ( error ) { page.has[ type.name ] = error.kind !== 'project-limit'; }
       AccountView.drawTypes( page, 'collections' );
     } ) );
   },
