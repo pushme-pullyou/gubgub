@@ -139,19 +139,20 @@ test( 'about: GubGub can show its own files', () => withRepoPage( ( find ) => {
   assert( [ ...find( '.panel' ).querySelectorAll( 'a' ) ].some( ( link ) => Router.parse( link.href ).repo === 'gubgub' ), 'no link' );
 } ) );
 
-test( 'limits: the footer shows the requests left, whatever order the answers come in', () => withRepoPage( ( find ) => {
+test( 'limits: the ⚙️ button\'s tooltip shows the requests left, whatever order the answers come in', () => withRepoPage( ( find ) => {
   const original = { latest: Limits.latest, getToken: GitHub.getToken };
   const answer = ( remaining, { url = 'https://api.github.com/users/x', limit = 60, headers = {}, reset = 100 } = {} ) => Limits.read( url, { headers },
     new Response( '', { headers: { 'x-ratelimit-remaining': remaining, 'x-ratelimit-limit': limit, 'x-ratelimit-reset': reset } } ) );
-  const shown = () => find( '.limits' ).textContent.split( ' GitHub' )[ 0 ];
-  const button = document.querySelector( '.limits' );
+  const shown = () => find( '[data-action=token]' ).title.match( /: (.*) requests/ )[ 1 ];
   try {
     Limits.latest = null;
     GitHub.getToken = () => '';
     answer( 40 );
     answer( 41 );
     answer( 8, { url: 'https://api.github.com/search/commits?q=x' } );
-    assertEqual( [ button.textContent.split( ' GitHub' )[ 0 ], button.classList.contains( 'low' ) ], [ '40 of 60', false ] );
+    assertEqual( shown(), '40 of 60' );
+    find( '[data-action=token]' ).click();
+    assert( find( '.panel' ).textContent.includes( '40 of 60 requests are left until' ), 'not in the token box' );
     answer( 60, { reset: 3700 } );
     assertEqual( shown(), '60 of 60', 'a new hour:' );
     GitHub.getToken = () => 'secret';

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- GubGub, built 2026-12-16 18:16. Generated from src/ by assemble.ps1, so edit src/, not this file. -->
+<!-- GubGub, built 2026-12-16 18:23. Generated from src/ by assemble.ps1, so edit src/, not this file. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -7,7 +7,7 @@
 <title>GubGub</title>
 <meta name="description" content="GubGub: who is doing what, when and where on GitHub. See a person's or organization's repositories, and read every file.">
 <link rel="icon" href="favicon.ico">
-<meta name="gubgub-built" content="2026-12-16 18:16">
+<meta name="gubgub-built" content="2026-12-16 18:23">
 
 <!-- GUBGUB-CONFIG-START: your settings, all optional. Updates carry this block forward unchanged. -->
 <script>
@@ -341,11 +341,6 @@ body.dark-mode .hljs-title, body.dark-mode .hljs-section, body.dark-mode .hljs-n
 
 /* The owner's name in the text color. */
 .app-header .brand { color: var(--color-text); margin-right: 0.5em; }
-
-/* The number of GitHub requests left, in the footer. */
-.limits { padding: 0; font: inherit; color: inherit; background: none; border: 0; }
-.limits:hover { text-decoration: underline; }
-.limits.low { font-weight: bold; color: var(--color-text); }
 
 /* Dark boxes, lists and scrollbars in dark mode. */
 body.dark-mode { color-scheme: dark; }
@@ -1273,7 +1268,7 @@ const Loaders = {
 };
 </script>
 <script>/* src/limits.js */
-// limits.js: how many GitHub requests are left this hour, in the footer.
+// limits.js: how many GitHub requests are left this hour, in the ⚙️ button's tooltip and in the token box.
 // GitHub sends the number along with every answer, so showing it costs nothing.
 
 const Limits = {
@@ -1302,14 +1297,17 @@ const Limits = {
     Limits.draw();
   },
 
-  draw: () => {
-    const button = document.querySelector( '.limits' );
-    if ( ! button || ! Limits.latest ) { return; }
+  // In words, or '' before the first answer.
+  text: () => {
+    if ( ! Limits.latest ) { return ''; }
     const { remaining, limit, reset } = Limits.latest;
     const time = new Date( reset * 1000 ).toLocaleTimeString( [], { hour: 'numeric', minute: '2-digit' } );
-    button.textContent = `${ remaining.toLocaleString() } of ${ limit.toLocaleString() } GitHub requests left`;
-    button.title = `Starts afresh at ${ time }. Click for the GitHub token`;
-    button.classList.toggle( 'low', remaining < 10 );
+    return `${ remaining.toLocaleString() } of ${ limit.toLocaleString() } requests are left until ${ time }.`;
+  },
+
+  draw: () => {
+    const button = document.querySelector( '[data-action=token]' );
+    if ( button && Limits.latest ) { button.title = `GitHub token: ${ Limits.text() }`; }
   },
 
 };
@@ -1347,7 +1345,6 @@ const Shell = {
     Shell.el = elements;
     elements.header.innerHTML = Shell.headerHtml();
     elements.footer.innerHTML = `<span>Files belong to their owners</span>
-      <button type="button" class="limits open-token"></button>
       <span>${ [ ...Shell.links(), `<a href="${ Shell.sourceUrl }">Made with GubGub</a>` ].join( ' · ' ) }</span>`;
     elements.header.addEventListener( 'click', Shell.onClick );
     elements.panel.addEventListener( 'click', Shell.onClick );
@@ -1505,8 +1502,9 @@ const Shell = {
   tokenHtml: ( reason ) => `<button type="button" class="panel-close" data-action="close" aria-label="Close">✕</button>
     <h2>⚙️ GitHub token</h2>
     ${ reason ? `<p class="notice">${ Shell.escape( reason ) }</p>` : '' }
+    <p><strong>${ Limits.text() }</strong></p>
     <p>Without a token, GitHub allows 60 requests an hour. A token raises that to 5,000, and reads the private repos it has access to.
-      It's saved in this browser only${ location.protocol === 'file:' ? ', where other local pages can read it too, so use a read-only token' : '' }.</p>
+      The token is saved in this browser only${ location.protocol === 'file:' ? ', where other local pages can read it too, so use a read-only token' : '' }.</p>
     <p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token on GitHub</a></p>
     <p><input type="password" class="token-input" autocomplete="off" aria-label="GitHub token"
       placeholder="${ GitHub.getToken() ? 'A token is saved. Paste a new one to replace it' : 'Paste a token' }">

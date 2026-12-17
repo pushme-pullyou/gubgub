@@ -8,11 +8,6 @@
 /* The owner's name in the text color. */
 .app-header .brand { color: var(--color-text); margin-right: 0.5em; }
 
-/* The number of GitHub requests left, in the footer. */
-.limits { padding: 0; font: inherit; color: inherit; background: none; border: 0; }
-.limits:hover { text-decoration: underline; }
-.limits.low { font-weight: bold; color: var(--color-text); }
-
 /* Dark boxes, lists and scrollbars in dark mode. */
 body.dark-mode { color-scheme: dark; }
 

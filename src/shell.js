@@ -30,7 +30,6 @@ const Shell = {
     Shell.el = elements;
     elements.header.innerHTML = Shell.headerHtml();
     elements.footer.innerHTML = `<span>Files belong to their owners</span>
-      <button type="button" class="limits open-token"></button>
       <span>${ [ ...Shell.links(), `<a href="${ Shell.sourceUrl }">Made with GubGub</a>` ].join( ' · ' ) }</span>`;
     elements.header.addEventListener( 'click', Shell.onClick );
     elements.panel.addEventListener( 'click', Shell.onClick );
@@ -188,8 +187,9 @@ const Shell = {
   tokenHtml: ( reason ) => `<button type="button" class="panel-close" data-action="close" aria-label="Close">✕</button>
     <h2>⚙️ GitHub token</h2>
     ${ reason ? `<p class="notice">${ Shell.escape( reason ) }</p>` : '' }
+    <p><strong>${ Limits.text() }</strong></p>
     <p>Without a token, GitHub allows 60 requests an hour. A token raises that to 5,000, and reads the private repos it has access to.
-      It's saved in this browser only${ location.protocol === 'file:' ? ', where other local pages can read it too, so use a read-only token' : '' }.</p>
+      The token is saved in this browser only${ location.protocol === 'file:' ? ', where other local pages can read it too, so use a read-only token' : '' }.</p>
     <p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token on GitHub</a></p>
     <p><input type="password" class="token-input" autocomplete="off" aria-label="GitHub token"
       placeholder="${ GitHub.getToken() ? 'A token is saved. Paste a new one to replace it' : 'Paste a token' }">

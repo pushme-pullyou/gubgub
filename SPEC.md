@@ -275,7 +275,7 @@ Opening a repo costs one more when its link names the branch, as the links in Co
 * Saved copies are cleared when the token is saved or removed, since they may name private repos. The newest 20 accounts are kept
 * Show each part as it arrives. If one request fails, the others still show
 * **To consider later (Theo, 2026-12-16): don't ask for the profile until someone wants it.** The repo list already gives the picture, the login and whether it is an organization, so the header would lack only the full name, description, location and follower count. Accounts would then cost nothing against the 60. The header is already drawn this way when the profile can't be fetched, so it is a small change
-* **The footer shows how many requests are left this hour,** as the April version did. GitHub sends the number with every answer, so it costs nothing. A click opens the token box
+* **The ⚙️ button's tooltip shows how many requests are left this hour,** and so does the token box. GitHub sends the number with every answer, so it costs nothing.
 * When a limit is reached, say which one, when it resets, and offer the token box
 
 ## 6. Features
@@ -298,7 +298,7 @@ src/
   index.html          the page: loads the files below in order
   styles.css          GubGub's own styles, on top of TooToo's
   shell.js            header, footer, dark mode, token box
-  limits.js           how many GitHub requests are left, in the footer
+  limits.js           how many GitHub requests are left, in the ⚙️ button's tooltip
   repo.js             the repo page
   settings.js         GubGub's settings block, and the ones it passes on to TooToo's files
   account/

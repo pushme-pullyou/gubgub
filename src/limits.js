@@ -1,4 +1,4 @@
-// limits.js: how many GitHub requests are left this hour, in the footer.
+// limits.js: how many GitHub requests are left this hour, in the ⚙️ button's tooltip and in the token box.
 // GitHub sends the number along with every answer, so showing it costs nothing.
 
 const Limits = {
@@ -27,14 +27,17 @@ const Limits = {
     Limits.draw();
   },
 
-  draw: () => {
-    const button = document.querySelector( '.limits' );
-    if ( ! button || ! Limits.latest ) { return; }
+  // In words, or '' before the first answer.
+  text: () => {
+    if ( ! Limits.latest ) { return ''; }
     const { remaining, limit, reset } = Limits.latest;
     const time = new Date( reset * 1000 ).toLocaleTimeString( [], { hour: 'numeric', minute: '2-digit' } );
-    button.textContent = `${ remaining.toLocaleString() } of ${ limit.toLocaleString() } GitHub requests left`;
-    button.title = `Starts afresh at ${ time }. Click for the GitHub token`;
-    button.classList.toggle( 'low', remaining < 10 );
+    return `${ remaining.toLocaleString() } of ${ limit.toLocaleString() } requests are left until ${ time }.`;
+  },
+
+  draw: () => {
+    const button = document.querySelector( '[data-action=token]' );
+    if ( button && Limits.latest ) { button.title = `GitHub token: ${ Limits.text() }`; }
   },
 
 };

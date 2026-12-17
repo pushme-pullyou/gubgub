@@ -33,7 +33,7 @@ To see yours before installing anything, open this address with your GitHub name
 
 Links to the April 2026 version, such as `#pushme-pullyou/tootoo`, no longer work here.
 
-GitHub allows 60 requests an hour and 10 searches a minute without a token. GubGub uses one request and two searches for an account, and remembers the answers for a while. If you run out, or want to see your private repos, add a token with ⚙️. It is saved only in your browser. The footer shows how many requests you have left this hour.
+GitHub allows 60 requests an hour and 10 searches a minute without a token. GubGub uses one request and two searches for an account, and remembers the answers for a while. If you run out, or want to see your private repos, add a token with ⚙️. It is saved only in your browser. Point at ⚙️ to see how many requests you have left this hour.
 
 The [April 2026 version](https://pushme-pullyou.github.io/gubgub/april/) still has gists and statistics, until they return here.
 
@@ -54,7 +54,7 @@ Edit `src/`, then run `run-tests.ps1`: it builds `index.html` and runs the tests
 ### 2026-12-16
 
 * A setting for organizations that GitHub doesn't show
-* The footer shows how many GitHub requests are left
+* The ⚙️ button's tooltip shows how many GitHub requests are left
 * Projects, a link to packages, and the GitHub profile's README as the Welcome when the home repo has none
 * Buttons that narrow the repos by language and topic
 * Try GubGub as your own with `?for=` and your GitHub name
