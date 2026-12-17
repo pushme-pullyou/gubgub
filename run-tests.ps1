@@ -1,5 +1,5 @@
 # run-tests.ps1: assemble, run the suite in headless Chrome on src/ and on the build,
-# then report line counts against the size budget (SPEC.md §7).
+# then report line counts against the size budget (SPEC.md §7), and whether src/shared/ still matches TooToo.
 #
 #   pwsh -File run-tests.ps1               src/, then app/index.html
 #   pwsh -File run-tests.ps1 -Release r2   that release, without building anything
@@ -65,5 +65,27 @@ foreach ( $file in Get-ChildItem $srcFolder -Recurse -File | Sort-Object FullNam
 }
 $flag = if ( $total -gt 1600 ) { '  OVER BUDGET' } else { '' }
 Write-Host ( '  GubGub''s own JS + CSS: {0} / 1600{1}' -f $total, $flag )
+
+# src/shared/ is copied from TooToo by hand, so say when the two differ. Only a warning: TooToo may be ahead on purpose.
+Write-Host ''
+$shared = Join-Path $srcFolder 'shared'
+$tootoo = Join-Path $root '../pushme-pullyou-tootoo/src'
+if ( -not ( Test-Path $tootoo ) ) {
+  Write-Host 'Shared files: not compared, because there is no pushme-pullyou-tootoo folder beside this one'
+} else {
+  # Line endings don't count as a difference.
+  $read = { param( [string] $path ) [IO.File]::ReadAllText( $path ).Replace( "`r`n", "`n" ) }
+  $copies = Get-ChildItem $shared -Recurse -File | Where-Object Name -ne 'README.md'
+  $different = foreach ( $copy in $copies ) {
+    $relative = [IO.Path]::GetRelativePath( $shared, $copy.FullName ) -replace '\\', '/'
+    $original = Join-Path $tootoo $relative
+    if ( -not ( Test-Path $original ) ) { "$relative (gone from TooToo)" }
+    elseif ( ( & $read $copy.FullName ) -cne ( & $read $original ) ) { $relative }
+  }
+  if ( $different ) {
+    Write-Host "Shared files: $( @( $different ).Count ) of $( $copies.Count ) differ from TooToo's src/ (see src/shared/README.md)"
+    $different | ForEach-Object { Write-Host "  DIFFERENT  $_" }
+  } else { Write-Host "Shared files: all $( $copies.Count ) match TooToo's src/" }
+}
 
 exit $( if ( $failed ) { 1 } else { 0 } )

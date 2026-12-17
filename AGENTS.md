@@ -7,7 +7,7 @@ GubGub is a site for one GitHub account, a user or an organization: who they are
 - **Edit `src/`, never a built page.** `app/index.html` is built from `src/` by `assemble.ps1`, and every test run rebuilds it. Commit it with the `src/` change that produced it.
 - **The top folder's `index.html` is a TooToo install** that shows this repo's files. Only its config block is ours; TooToo's `update` command moves it to a new release.
 - **Never change a folder in `releases/`.** People's copies come from there. A mistake is fixed in the next release.
-- **Don't edit `src/shared/`.** Those files are copied unchanged from TooToo. Fix them in `pushme-pullyou/tootoo`, then copy them over ([src/shared/README.md](src/shared/README.md)).
+- **Don't edit `src/shared/`.** Those files are copied unchanged from TooToo. Fix them in `pushme-pullyou/tootoo`, then copy them over ([src/shared/README.md](src/shared/README.md)). `run-tests.ps1` lists any that differ.
 - **GubGub is not a TooToo install,** although `src/settings.js` sets `window.TOOTOO_CONFIG` for the shared files. Its own settings are in the `GUBGUB-CONFIG` block. Never run TooToo's `update` command on it.
 - **Vanilla only.** HTML, CSS and ES2020+ JavaScript as classic `<script src>` files: no `import` / `export`, frameworks, Node, npm or Python. It must work from `file://` and from GitHub Pages.
 - **Functional style.** `const` (`let` only when reassigned) and arrow functions. No `var`, classes or `this`. Each file defines one namespace object.
