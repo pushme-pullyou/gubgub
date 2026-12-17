@@ -1,0 +1,173 @@
+// content.js: the open file. A header with breadcrumbs and actions (raw ↔ rendered, copy,
+// new tab, download), then the file itself, drawn by Loaders.render.
+// Owns state.currentPath. Emits file-selected, then file-rendered.
+
+const Content = {
+
+  ticket: 0,   // counts opens, so a slow file can't replace a newer one
+
+  // element: the box for the file view. Returns the unmount function.
+  mount: ( element ) => {
+    element.innerHTML = `
+      <div class="file-header" hidden>
+        <nav class="breadcrumbs" aria-label="Path"></nav>
+        <span class="file-actions">
+          <button type="button" data-action="toggle" hidden></button>
+          <button type="button" data-action="copy" title="Copy the text">📋 Copy</button>
+          <button type="button" data-action="tab" title="Open in a new tab">↗ New tab</button>
+          <button type="button" data-action="download" title="Download the file">⬇ Download</button>
+        </span>
+      </div>
+      <article class="file-body"></article>`;
+    const find = ( selector ) => element.querySelector( selector );
+    Content.el = { element, header: find( '.file-header' ), crumbs: find( '.breadcrumbs' ), toggle: find( '[data-action=toggle]' ), body: find( '.file-body' ) };
+    Content.el.header.addEventListener( 'click', Content.onAction );
+    Events.on( 'open-requested', Content.onOpenRequested );
+    return () => Events.off( 'open-requested', Content.onOpenRequested );
+  },
+
+  // The file the start opens: startFile when it names a file, or a folder with a README; else the root README.
+  startPath: ( config = CONFIG, items = state.tree || [] ) => {
+    const start = String( config.startFile || '' ).replace( /^\/+|\/+$/g, '' );
+    const isFile = start && items.some( ( item ) => item.type === 'file' && item.path === start );
+    return isFile ? start : ( start && Tree.opensIn( start, items ) ) || Tree.readmeIn( '', items );
+  },
+
+  // An empty hash means the start (startPath). A heading in the open file just scrolls.
+  onOpenRequested: ( { path, heading } ) => {
+    if ( ! state.tree ) { return; }   // too early (e.g. the start panel is up): the view opens the deep link after the tree loads
+    if ( path && path === state.currentPath && heading ) { Content.scrollTo( heading ); return; }
+    Content.open( path || Content.startPath(), heading );
+  },
+
+  showMessage: ( text ) => {
+    Content.ticket += 1;
+    Content.el.header.hidden = true;
+    Content.el.body.innerHTML = `<p class="message">${ Shell.escape( text ) }</p>`;
+  },
+
+  // Raw or rendered, remembered per file type.
+  isRaw: ( path ) => Shell.load( `raw:${ Loaders.extOf( path ) }` ) === true,
+
+  // A folder named in the address (e.g. from a GitHub folder link) opens its index.html, else its README.
+  fileFor: ( path, items = state.tree || [] ) => ( items.some( ( entry ) => entry.path === path && entry.type === 'folder' )
+    ? Tree.opensIn( path, items ) || path : path ),
+
+  // What a loader is given: a tree item, plus its name, type and source.
+  describe: ( item ) => ( { path: item.path, name: item.path.split( '/' ).pop(), ext: Loaders.extOf( item.path ), size: item.size, source: state.source } ),
+
+  // ↗ New tab opens the file's real address when it has one: a permanent link, the app's address without the #.
+  // Otherwise a copy, shown as the pane shows it: an HTML file as a page, an image as an image, a PDF as a PDF.
+  // Text types, and anything with Raw on, are copied as plain text.
+  tabUrl: async ( path ) => {
+    const item = ( state.tree || [] ).find( ( entry ) => entry.path === path && entry.type === 'file' );
+    const real = item && await HtmlLoader.realUrl( Content.describe( item ) );
+    if ( real ) { return real; }
+    const ext = Loaders.extOf( path );
+    const raw = Content.isRaw( path );
+    const page = item && ! raw && HtmlLoader.extensions.includes( ext ) && await HtmlLoader.tabUrl( Content.describe( item ) );
+    if ( page ) { return page; }
+    // The tab gets a copy labelled with its type. GitHub labels a token's files all alike, and
+    // its raw address labels many as plain bytes: either way the tab would show source, or download.
+    const type = raw || Loaders.isText( path ) ? 'text/plain;charset=utf-8' : { ...Loaders.imageTypes, ...Loaders.types }[ ext ];
+    return type ? URL.createObjectURL( new Blob( [ await state.source.readBlob( path ) ], { type } ) ) : state.source.fileUrl( path );
+  },
+
+  open: async ( requested, heading = '' ) => {
+    const path = Content.fileFor( requested );
+    const item = ( state.tree || [] ).find( ( entry ) => entry.path === path && entry.type === 'file' );
+    if ( ! item ) {
+      Content.showMessage( path ? `Not found: ${ path }` : 'No README here. Choose a file from the list.' );
+      return;
+    }
+    Content.ticket += 1;
+    const ticket = Content.ticket;
+    state.currentPath = path;
+    Content.syncHash( path, heading );
+    Events.emit( 'file-selected', { path } );
+    Content.renderHeader( path );
+    const { body } = Content.el;
+    body.innerHTML = '<p class="message">Loading…</p>';
+
+    // Drawn off-page, then swapped in, so a slower earlier file never lands on top.
+    const fresh = document.createElement( 'div' );
+    const file = Content.describe( item );
+    const notice = ( text ) => { if ( ticket === Content.ticket ) { body.innerHTML = `<p class="message">${ Shell.escape( text ) }</p>`; } };
+    try {
+      await Loaders.render( file, fresh, { raw: Content.isRaw( path ), notice } );
+    } catch ( error ) {
+      fresh.innerHTML = `<p class="message">Couldn't show ${ Shell.escape( path ) }: ${ Shell.escape( error.message ) }</p>`;
+    }
+    if ( ticket !== Content.ticket ) { return; }
+    body.replaceChildren( ...fresh.childNodes );
+    Content.scrollTo( heading );
+    Events.emit( 'file-rendered', { path } );
+  },
+
+  // Keeps the address bar on the open file, without a new history entry or a hashchange.
+  syncHash: ( path, heading ) => {
+    const current = Router.current();
+    if ( current.path !== path || current.heading !== heading ) {
+      history.replaceState( null, '', Router.build( { ...current, path, heading } ) );
+    }
+  },
+
+  scrollTo: ( heading ) => {
+    const target = heading && Content.el.body.querySelector( `#${ CSS.escape( heading ) }` );
+    if ( target ) { target.scrollIntoView(); } else { ( Content.el.element.closest( '.content' ) || Content.el.element ).scrollTop = 0; }
+  },
+
+  // The file's page on GitHub, or '' when no GitHub repo is known. No branch = HEAD, the default branch.
+  githubUrl: ( owner, repo, branch, path ) => ( owner && repo
+    ? `https://github.com/${ encodeURIComponent( owner ) }/${ encodeURIComponent( repo ) }/blob/${ Router.encodePath( branch || 'HEAD' ) }/${ Router.encodePath( path ) }`
+    : '' ),
+
+  // [GitHub mark] folder / … / file. A folder links to its own README when it has one.
+  // No repo name first: the mark already leads to the repo, and the header names it.
+  renderHeader: ( path ) => {
+    const esc = Shell.escape;
+    const github = Content.githubUrl( state.owner, state.repo, state.branch, path );
+    const local = ( state.source || {} ).name === 'local';
+    const mark = github ? `<a class="github-link" href="${ esc( github ) }" title="${ local ? 'On GitHub (may differ from your local copy)' : 'On GitHub' }">${ Shell.githubMark }</a> ` : '';
+    const parts = path.split( '/' );
+    const folders = parts.slice( 0, -1 ).map( ( part, i ) => {
+      const readme = Tree.opensIn( parts.slice( 0, i + 1 ).join( '/' ) );
+      return readme ? `<a href="#${ esc( Router.encodePath( readme ) ) }">${ esc( part ) }</a>` : `<span>${ esc( part ) }</span>`;
+    } );
+    Content.el.crumbs.innerHTML = mark + [ ...folders, `<strong>${ esc( parts[ parts.length - 1 ] ) }</strong>` ].join( ' / ' );
+    const { toggle } = Content.el;
+    toggle.hidden = ! Loaders.canToggle( path );
+    toggle.textContent = Content.isRaw( path ) ? '👁 Rendered' : '</> Raw';
+    Content.el.header.querySelector( '[data-action=copy]' ).hidden = ! Loaders.isText( path );
+    Content.el.header.hidden = false;
+  },
+
+  onAction: async ( event ) => {
+    const button = event.target.closest( '[data-action]' );
+    const path = state.currentPath;
+    if ( ! button || ! path ) { return; }
+    const action = button.dataset.action;
+    try {
+      if ( action === 'toggle' ) {
+        Shell.save( `raw:${ Loaders.extOf( path ) }`, ! Content.isRaw( path ) );
+        Content.open( path );
+      }
+      if ( action === 'copy' ) {
+        await navigator.clipboard.writeText( await state.source.readText( path ) );
+        button.textContent = '✔ Copied';
+        setTimeout( () => { button.textContent = '📋 Copy'; }, 1500 );
+      }
+      if ( action === 'tab' ) { window.open( await Content.tabUrl( path ), '_blank', 'noopener' ); }
+      if ( action === 'download' ) {
+        const link = document.createElement( 'a' );
+        link.href = URL.createObjectURL( await state.source.readBlob( path ) );
+        link.download = path.split( '/' ).pop();
+        link.click();
+        setTimeout( () => URL.revokeObjectURL( link.href ), 10000 );
+      }
+    } catch ( error ) {
+      button.title = `Failed: ${ error.message }`;
+    }
+  },
+
+};

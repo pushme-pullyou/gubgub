@@ -1,0 +1,194 @@
+// view.js: the Account page: who this is, what they have (Collections), and what
+// they have been doing (Activity). It knows nothing about any one type: see SPEC.md §7 "Types".
+
+const AccountView = {
+
+  // On the page, and within each list, big comes before small: organizations or people, repos, gists, then commits, issues.
+  collections: [ Orgs, People, Repos, Projects, Packages ],   // add a type of thing that exists here
+  activity: [ Welcome, Commits ],   // add a type of thing that happened here
+
+  // A side's types. The 'show' setting can choose and order them; a side it doesn't mention keeps all of its own.
+  typesOf: ( side ) => {
+    const chosen = SETTINGS.show.map( ( name ) => AccountView[ side ].find( ( type ) => type.name === name ) ).filter( Boolean );
+    return chosen.length ? chosen : AccountView[ side ];
+  },
+
+  // The ones that can show here: not those that only link to GitHub.
+  pagesOf: ( side ) => AccountView.typesOf( side ).filter( ( type ) => ! type.link ),
+
+  // What a side shows when the address doesn't say. Repos, because organizations and people cost a request.
+  startOf: ( side ) => AccountView.pagesOf( side ).find( ( type ) => type === Repos ) || AccountView.pagesOf( side )[ 0 ] || Repos,
+
+  // show: the names in the address, one for each side that isn't at its start, e.g. 'orgs commits'.
+  typeFor: ( side, show ) => AccountView.pagesOf( side ).find( ( type ) => ( show || '' ).split( ' ' ).includes( type.name ) ) || AccountView.startOf( side ),
+
+  layout: () => `
+    <header class="app-header"></header>
+    <main class="account">
+
+      <section class="profile"></section>
+      <nav class="jump" aria-label="On this page">
+        <button type="button" data-jump="collections">Collections</button>
+        <button type="button" data-jump="activity">Activity</button>
+      </nav>
+      <div class="columns">
+        <div class="collections"><nav class="types" aria-label="Collections"></nav><section class="pane"></section></div>
+        <div class="resizer" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
+        <div class="activity"><nav class="types" aria-label="Activity"></nav><section class="pane"></section></div>
+      </div>
+    </main>
+    <footer class="app-footer"></footer>
+    <section class="panel" role="dialog" aria-label="About and the GitHub token" hidden></section>`,
+
+  // Draws the saved copies at once, then asks GitHub for what is missing or old.
+  mount: async ( element, { owner = Settings.pageFor().owner, show = new URLSearchParams( location.search ).get( 'show' ) } = {} ) => {
+    const find = ( selector ) => element.querySelector( selector );
+    element.classList.add( 'account-view' );
+    element.innerHTML = AccountView.layout();
+    const page = { owner, element, box: find( '.profile' ), profile: null, profileError: null };
+    AccountView.page = page;
+    AccountView.unmountShell = Shell.mount( { header: find( '.app-header' ), footer: find( '.app-footer' ), panel: find( '.panel' ) } );
+    Router.setRepo( { owner } );
+
+    find( '.jump' ).addEventListener( 'click', ( event ) => {
+      if ( event.target.dataset.jump ) { find( `.${ event.target.dataset.jump }` ).scrollIntoView( { behavior: 'smooth' } ); }
+    } );
+    document.addEventListener( 'keydown', AccountView.onKey );
+    if ( ! AccountApi.isName( owner ) ) {
+      find( '.columns' ).innerHTML = `<p class="message">${ Shell.escape( AccountApi.error( 'not-found', { name: owner } ).message ) }</p>`;
+      return;
+    }
+    page.collections = List.mount( find( '.collections .pane' ), { owner, type: AccountView.typeFor( 'collections', show ), onFound: () => AccountView.drawProfile( page ) } );
+    page.activity = { type: AccountView.typeFor( 'activity', show ) };
+    Columns.mount( find( '.columns' ) );
+    Preview.mount( page );
+    page.profileLoaded = AccountView.loadProfile( page );
+    page.collectionsLoaded = List.load( page.collections );
+    await Promise.all( [ page.profileLoaded, page.collectionsLoaded, AccountView.openActivity( page ) ] );
+    if ( AccountView.who( page ).type ) { NameBox.remember( AccountView.who( page ).login ); }
+  },
+
+  // The welcome is a page, the other types are lists. Without a README there is no welcome, and the next type takes its place.
+  openActivity: async ( page ) => {
+    const accountType = () => AccountView.accountType( page );
+    const pane = page.element.querySelector( '.activity .pane' );
+    if ( page.activity.type === Welcome ) {
+      if ( await Welcome.show( pane, page.owner, accountType ) ) { return; }
+      page.noWelcome = true;
+      page.activity.type = AccountView.typesOf( 'activity' ).find( ( type ) => type !== Welcome ) || Commits;
+    }
+    page.activity = List.mount( pane, { owner: page.owner, type: page.activity.type, accountType } );
+    AccountView.drawProfile( page );   // the type buttons depend on whether there is a welcome
+    await List.load( page.activity );
+  },
+
+  unmount: () => {
+    const { element } = AccountView.page;
+    AccountView.unmountShell();
+    document.removeEventListener( 'keydown', AccountView.onKey );
+    element.innerHTML = '';
+    element.classList.remove( 'account-view' );
+  },
+
+  // '/' goes to the Collections filter box, as it does to the files on the Repo page.
+  onKey: ( event ) => {
+    if ( event.key !== '/' || event.target.closest?.( 'input, textarea, select' ) || ! AccountView.page.collections ) { return; }
+    event.preventDefault();
+    AccountView.page.collections.filter.focus();
+  },
+
+  // ── Who this is ──
+
+  // The repos known so far, here or in the saved copy.
+  reposOf: ( page ) => ( ( page.collections.type === Repos ? page.collections.found : ( Saved.read( `repos:${ page.owner }` ) || {} ).data ) || { items: [] } ).items,
+
+  // What is known so far: the profile, else what the first repo (here or in the saved copy) says about its owner.
+  who: ( page ) => {
+    const first = AccountView.reposOf( page )[ 0 ];
+    return page.profile || ( first ? { login: first.owner, type: first.type, avatar: first.avatar } : { login: page.owner } );
+  },
+
+  // 'User' or 'Organization', as soon as the profile or the repo list tells.
+  accountType: async ( page ) => {
+    const typeAfter = async ( loaded ) => {
+      await loaded;
+      return AccountView.who( page ).type || Promise.reject( new Error( 'not known from this one' ) );
+    };
+    try {
+      return await Promise.any( [ typeAfter( page.profileLoaded ), typeAfter( page.collectionsLoaded ) ] );
+    } catch ( error ) {
+      throw page.collections.error || page.profileError || AccountApi.error( 'not-found', { name: page.owner } );
+    }
+  },
+
+  // The profile is kept for a day. Without it, the header makes do with what the repo list knows.
+  loadProfile: async ( page ) => {
+    const name = `profile:${ page.owner }`;
+    const copy = Saved.read( name );
+    page.profile = copy && copy.data;
+    AccountView.drawProfile( page );
+    if ( ! Saved.isOlderThan( copy, 24 * 60 ) ) { return; }
+    try {
+      page.profile = Saved.write( name, await AccountApi.profile( page.owner ) ).data;
+    } catch ( error ) {
+      page.profileError = error;
+    }
+    AccountView.drawProfile( page );
+  },
+
+  // The row of type buttons: ordinary links, so each choice has an address. None until a side has two types to offer.
+  drawTypes: ( page, side ) => {
+    const kind = AccountView.who( page ).type;
+    const types = AccountView.typesOf( side ).filter( ( type ) => ( ! type.only || type.only === kind ) && ! ( type === Welcome && page.noWelcome ) );
+    // Choosing on one side leaves the other side as it is.
+    const link = ( type ) => {
+      if ( type.link ) { return `<a class="button" href="${ Shell.escape( type.link( page.owner, kind ) ) }" title="On GitHub">${ type.label }</a>`; }
+      const url = new URL( Shell.pageUrl( page.owner ) );
+      const show = [ 'collections', 'activity' ].map( ( each ) => [ each, each === side ? type : page[ each ].type ] )
+        .filter( ( [ each, shown ] ) => shown !== AccountView.startOf( each ) && ! ( each === 'activity' && page.noWelcome ) ).map( ( [ , shown ] ) => shown.name );
+      if ( show.length ) { url.searchParams.set( 'show', show.join( ' ' ) ); }
+      return `<a class="button" href="${ Shell.escape( url.href ) }"${ type === page[ side ].type && ! ( side === 'activity' && Preview.shown ) ? ' aria-current="page"' : '' }>${ type.label }</a>`;
+    };
+    page.element.querySelector( `.${ side } .types` ).innerHTML = types.length > 1 ? types.map( link ).join( ' ' ) : '';
+  },
+
+  // Only web addresses become links. 'example.com' gets https://.
+  websiteUrl: ( website ) => {
+    const url = /^https?:\/\//i.test( website ) ? website : `https://${ website }`;
+    return website && URL.canParse( url ) ? url : '';
+  },
+
+  // The account's website, else its Pages address when it has a home repo, else ''.
+  siteOf: ( page, who ) => AccountView.websiteUrl( who.website || '' )
+    || ( AccountView.reposOf( page ).some( ( repo ) => Settings.same( repo.name, `${ who.login }.github.io` ) ) ? `https://${ who.login }.github.io/` : '' ),
+
+  // The profile introduces a guest: the picture leads to their GitHub page, and the name to their site.
+  // The owner has the header instead.
+  drawProfile: ( page ) => {
+    const esc = Shell.escape;
+    const who = AccountView.who( page );
+    const name = esc( who.name || who.login );
+    const github = `https://github.com/${ esc( encodeURIComponent( who.login ) ) }`;
+    const site = esc( AccountView.siteOf( page, who ) );
+    const facts = [
+      who.type === 'Organization' ? 'Organization' : '',
+      who.repos === undefined ? '' : `${ who.repos.toLocaleString() } public repos`,
+      who.followers === undefined ? '' : `${ who.followers.toLocaleString() } followers`,
+      esc( who.location || '' ),
+    ];
+    // An unknown account is reported by the lists, so the header says nothing more about it.
+    const missing = page.profileError && page.profileError.kind !== 'not-found' ? page.profileError.message : '';
+    page.box.hidden = Settings.isHome( page.owner );
+    Shell.showRepo();   // the owner's name may have just arrived
+    page.box.innerHTML = `
+      ${ who.avatar ? `<a href="${ github }" title="${ esc( who.login ) } on GitHub"><img class="avatar" src="${ esc( who.avatar ) }" alt="${ esc( who.login ) } on GitHub"></a>` : '' }
+      <div>
+        <h1>${ site ? `<a href="${ site }" title="${ site }">${ name }</a>` : name }</h1>
+        ${ who.about ? `<p>${ esc( who.about ) }</p>` : '' }
+        <p class="facts">${ facts.filter( Boolean ).join( ' · ' ) }</p>
+        ${ missing ? `<p class="facts">The full profile is missing: ${ esc( missing ) }</p>` : '' }
+      </div>`;
+    if ( page.activity ) { [ 'collections', 'activity' ].forEach( ( side ) => AccountView.drawTypes( page, side ) ); }
+  },
+
+};

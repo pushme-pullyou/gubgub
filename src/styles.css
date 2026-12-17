@@ -1,0 +1,90 @@
+/* styles.css: GubGub's own styles, on top of TooToo's (shared/styles.css). */
+
+/* Which repo is open, above its files: the account, then the repo. */
+.repo-links { padding: 0.5em 0.5em 0; font-size: 1em; white-space: normal; overflow-wrap: anywhere; }
+.repo-links a { text-decoration: none; }
+.repo-links a:hover { text-decoration: underline; }
+
+/* The owner's name in the text color. */
+.app-header .brand { color: var(--color-text); margin-right: 0.5em; }
+
+/* The number of GitHub requests left, in the footer. */
+.limits { padding: 0; font: inherit; color: inherit; background: none; border: 0; }
+.limits:hover { text-decoration: underline; }
+.limits.low { font-weight: bold; color: var(--color-text); }
+
+/* Dark boxes, lists and scrollbars in dark mode. */
+body.dark-mode { color-scheme: dark; }
+
+/* ── The Account page ── */
+
+.account-view { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); height: 100vh; height: 100dvh; }
+.account-view .sidebar-toggle { display: none; }   /* no file tree here */
+.account { display: flex; flex-direction: column; min-height: 0; }
+.profile { padding: var(--space) var(--space) 0; }
+.jump { padding: 0 var(--space); }
+
+/* Collections and Activity side by side, each scrolling by itself, with a bar to drag between them.
+   On a narrow screen one after the other, scrolling together, with buttons to jump. */
+.columns { flex: 1; min-height: 0; margin-top: var(--space); border-top: 1px solid var(--color-border);
+  display: grid; grid-template: minmax(0, 1fr) / var(--list-width, 40%) auto minmax(0, 1fr); }
+.collections, .activity { overflow: auto; min-width: 0; padding: 0 var(--space) var(--space); }
+.jump { display: none; gap: 0.5em; margin-top: var(--space); }
+@media (max-width: 800px) {
+  .account { display: block; overflow: auto; }
+  .columns { display: flex; flex-direction: column; }
+  .columns .resizer { display: none; }
+  .collections, .activity { overflow: visible; scroll-margin-top: 3em; }
+  .jump { display: flex; position: sticky; top: 0; z-index: 1; padding-block: 0.5em; background: var(--color-background); }   /* the way back from a long README */
+  .columns:has( .markdown-body ) .activity { order: -1; }   /* the welcome says who this is, so it comes first */
+}
+
+.profile { display: flex; gap: var(--space); align-items: flex-start; }
+.profile[hidden] { display: none; }   /* on the front page */
+.profile[hidden] ~ .columns { margin-top: 0; border-top: 0; }
+.profile h1, .profile p { margin: 0 0 0.25em; overflow-wrap: anywhere; }
+.profile h1 a { text-decoration: none; }
+.profile h1 a:hover { text-decoration: underline; }
+.avatar { width: 5em; height: 5em; border-radius: var(--radius); flex: none; background: #fff; }   /* for see-through pictures in dark mode */
+.facts { color: var(--color-muted); font-size: 0.9em; }
+
+.list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; margin-top: var(--space); }
+.list-tools h2 { margin: 0; }
+.list-tools input, .list-tools select { font: inherit; padding: 0.2em 0.4em; }
+.list-filter { flex: 1; min-width: 8em; }
+.list-count { color: var(--color-muted); }
+.list-status { margin: 0; padding: 0.5em 0; font-size: 0.9em; }
+.narrow p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25em; margin: 0 0 0.5em; }
+.narrow button { padding: 0.05em 0.5em; font-size: 0.85em; }
+.narrow small { color: inherit; opacity: 0.7; }
+.narrow [aria-pressed=true] { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
+.list ul { list-style: none; margin: 0; padding: 0; }
+.list h3 { margin: var(--space) 0 0.25em; }
+.list .commits { padding-left: 1em; }
+.commits a { color: var(--color-text); text-decoration: none; overflow-wrap: anywhere; }
+.commits a:hover { text-decoration: underline; }
+.item { padding: 0.5em 0; border-top: 1px solid var(--color-border); }
+.item p { margin: 0.15em 0 0; overflow-wrap: anywhere; }
+.item-name { font-weight: bold; text-decoration: none; }
+.item-name:hover { text-decoration: underline; }
+.item:has( [data-repo][aria-current] ) { background: var(--color-active); }
+.mark { padding: 0 0.4em; font-size: 0.8em; color: var(--color-muted); border: 1px solid var(--color-border); border-radius: var(--radius); }
+
+.activity .markdown-body { overflow-wrap: anywhere; }
+
+/* ── The name box, in About ── */
+
+.name-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; margin-bottom: var(--space); }
+.name-box { position: relative; flex: 1 1 8em; max-width: 24em; }
+.name-box input { width: 100%; font: inherit; padding: 0.35em 2.5em 0.35em 0.5em; }   /* room for the ✕ */
+.name-box input::-webkit-calendar-picker-indicator { display: none !important; }       /* the browser's ▾ would sit under the ✕ */
+.name-clear { position: absolute; top: 0; right: 0; bottom: 0; border-color: transparent; background: none; }
+.name-message { flex-basis: 100%; margin: 0; }
+.name-message:empty { display: none; }
+
+/* ── Type buttons, organizations and people ── */
+
+.types:not(:empty) { margin-top: var(--space); }
+.types [aria-current] { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
+.org { display: flex; gap: 0.75em; align-items: flex-start; }
+.org .avatar { width: 2.5em; height: 2.5em; }

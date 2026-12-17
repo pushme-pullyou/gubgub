@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GubGub tests</title>
+<style>
+  :root { --pass: #15803d; --fail: #c00; }
+  body { font: 15px / 1.5 system-ui, sans-serif; margin: 1rem; }
+  .pass { color: var(--pass); }
+  .fail { color: var(--fail); }
+  #summary { font-weight: bold; }
+  iframe { width: 1200px; height: 800px; border: 1px solid #ccc; }   /* wide, so the app isn't in phone layout */
+</style>
+<!-- The startup libraries, as in src/index.html (the Markdown tests need them, so need the network). -->
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.1/dist/purify.min.js"></script>
+</head>
+<body>
+
+<h1>🧪 GubGub tests</h1>
+<p id="mode"></p>
+<ol id="results"></ol>
+<p id="summary">running…</p>
+
+<script>
+// One suite, run two ways:
+//   tests/index.html            loads the src/ files into this page, then the tests;
+//   tests/index.html?build=1  opens index.html in a frame and runs the same tests inside it,
+//                               so they test the assembled file's own inlined code.
+const buildMode = new URLSearchParams( location.search ).has( 'build' );
+
+
+// The app's src/ scripts, in the same order as src/index.html (a test checks this).
+const appScripts = [
+  'settings.js', 'shared/core/config.js', 'shared/core/state.js', 'shared/core/router.js', 'shared/sources/github.js',
+  'shared/loaders/markdown.js', 'shared/loaders/code.js', 'shared/loaders/media.js', 'shared/loaders/text.js',
+  'shared/loaders/pdf.js', 'shared/loaders/csv.js', 'shared/loaders/html.js', 'shared/loaders/index.js',
+  'limits.js', 'shell.js', 'shared/ui/tree.js', 'shared/ui/content.js', 'repo.js',
+  'account/saved.js', 'account/api.js', 'account/narrow.js', 'account/list.js', 'account/orgs.js', 'account/people.js', 'account/repos.js', 'account/projects.js', 'account/packages.js', 'account/commits.js', 'account/readme.js', 'account/welcome.js', 'account/columns.js', 'account/preview.js', 'account/name-box.js', 'account/view.js',
+].map( ( path ) => `../src/${ path }` );
+
+// test.js first (it counts scripts that fail to load), then the helpers, then the tests.
+const testScripts = [ 'test.js', 'mock-source.js', 'test-repo.js', 'test-account.js', 'test-names.js', 'test-home.js' ];
+
+// Adds scripts to a document one after another, each after the one before has run.
+const loadInto = async ( doc, urls ) => {
+  for ( const url of urls ) {
+    await new Promise( ( resolve ) => {
+      const script = doc.createElement( 'script' );
+      script.src = url;
+      script.onload = resolve;
+      script.onerror = resolve;   // test.js reports it as a failure
+      doc.body.append( script );
+    } );
+  }
+};
+
+// Build mode: index.html in a frame, its own startup view removed, the tests added.
+const openBuild = async () => {
+  const frame = document.createElement( 'iframe' );
+  frame.src = '../index.html?owner=.';   // an impossible name, so the page asks GitHub nothing
+  document.body.append( frame );
+  await new Promise( ( resolve ) => frame.addEventListener( 'load', resolve, { once: true } ) );
+  const app = frame.contentWindow;
+  // Top-level const names aren't window properties, so they're reached through eval.
+  app.eval( 'AccountView.unmount()' );   // the tests mount their own views
+  app.buildMode = true;
+  await loadInto( app.document, testScripts.map( ( name ) => `tests/${ name }` ) );
+  return app;
+};
+
+const start = async () => {
+  document.getElementById( 'mode' ).textContent = buildMode ? 'Mode: build (index.html)' : 'Mode: src/';
+  if ( ! buildMode ) { await loadInto( document, [ testScripts[ 0 ], ...appScripts, ...testScripts.slice( 1 ) ] ); }
+  const app = buildMode ? await openBuild() : window;
+  app.eval( 'runTests' )( document.getElementById( 'results' ), document.getElementById( 'summary' ) );
+};
+
+start().catch( ( error ) => { document.getElementById( 'summary' ).textContent = `The suite could not start: ${ error.message }`; } );
+</script>
+
+</body>
+</html>

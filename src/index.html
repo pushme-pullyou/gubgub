@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GubGub</title>
+<meta name="description" content="GubGub: who is doing what, when and where on GitHub. See a person's or organization's repositories, and read every file.">
+<link rel="icon" href="favicon.ico">
+<meta name="gubgub-built" content="dev">
+
+<!-- GUBGUB-CONFIG-START: your settings, all optional. Updates carry this block forward unchanged. -->
+<script>
+window.GUBGUB_CONFIG = {
+
+  // Whose GubGub this is. At name.github.io it can tell, so nothing is needed
+  // owner: '',                  // GitHub user or organization, e.g. 'theo-armour'
+  // repo: '',                   // the repo whose README is the welcome; empty = name.github.io
+
+  // What shows
+  // featured: [],               // repos to show first, e.g. [ 'tootoo', 'gubgub' ]
+  // hiddenRepos: [],            // repos to leave out of the list; they are still public on GitHub
+  // organizations: [],          // your organizations that GitHub doesn't show, e.g. [ 'my-club' ]; everyone will see them here
+  // show: [],                   // which lists, in this order; empty = [ 'orgs', 'people', 'repos', 'projects', 'packages', 'welcome', 'commits' ]
+
+  // Looks
+  // appName: '',                // name in the header; empty = the full name on GitHub
+  // subtitle: '',               // short line beside the name; empty = the description
+  // description: '',            // a sentence about you; empty = the one on GitHub
+  // themeColor: '',             // highlight color, e.g. '#3a8856'
+  // headingFontUrl: '',         // stylesheet or font file for headings, e.g. a Google Fonts link
+  // headingFont: '',            // CSS font-family for headings, e.g. '"Patua One", serif'
+  // bodyFont: '',               // CSS font-family for the text, e.g. 'Georgia, serif'
+  // darkMode: 'auto',           // how the page starts: 'auto' follows the device, or 'light' or 'dark'
+  // faviconFile: '',            // icon file name or URL
+  // links: [],                  // links in the footer, e.g. [ { label: 'Blog', url: 'https://example.com/' } ]
+
+  // Other
+  // storagePrefix: 'gubgub',    // prefix for what is saved in the browser
+  // noindex: false,             // true asks search engines not to list this site
+
+};
+</script>
+<!-- GUBGUB-CONFIG-END -->
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.1/dist/purify.min.js"></script>
+<link rel="stylesheet" href="shared/styles.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="app"></div>
+
+<!-- App scripts in load order. tests/index.html loads the same list. -->
+<script src="settings.js"></script>
+<script src="shared/core/config.js"></script>
+<script src="shared/core/state.js"></script>
+<script src="shared/core/router.js"></script>
+<script src="shared/sources/github.js"></script>
+<script src="shared/loaders/markdown.js"></script>
+<script src="shared/loaders/code.js"></script>
+<script src="shared/loaders/media.js"></script>
+<script src="shared/loaders/text.js"></script>
+<script src="shared/loaders/pdf.js"></script>
+<script src="shared/loaders/csv.js"></script>
+<script src="shared/loaders/html.js"></script>
+<script src="shared/loaders/index.js"></script>
+<script src="limits.js"></script>
+<script src="shell.js"></script>
+<script src="shared/ui/tree.js"></script>
+<script src="shared/ui/content.js"></script>
+<script src="repo.js"></script>
+<script src="account/saved.js"></script>
+<script src="account/api.js"></script>
+<script src="account/narrow.js"></script>
+<script src="account/list.js"></script>
+<script src="account/orgs.js"></script>
+<script src="account/people.js"></script>
+<script src="account/repos.js"></script>
+<script src="account/projects.js"></script>
+<script src="account/packages.js"></script>
+<script src="account/commits.js"></script>
+<script src="account/readme.js"></script>
+<script src="account/welcome.js"></script>
+<script src="account/columns.js"></script>
+<script src="account/preview.js"></script>
+<script src="account/name-box.js"></script>
+<script src="account/view.js"></script>
+
+<script>
+// Startup: the Repo page when the address leads to a repo, else the Account page (SPEC.md §4).
+window.addEventListener( 'hashchange', Settings.onHashChange );
+Settings.applyLooks();
+Limits.start();
+( Settings.pageFor().repo ? RepoView : AccountView ).mount( document.getElementById( 'app' ) );
+</script>
+
+</body>
+</html>
