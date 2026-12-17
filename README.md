@@ -4,7 +4,7 @@ Who is doing what, when and where on GitHub!
 
 GubGub is a site for one GitHub user or organization. It shows who they are, everything they have, and what they have been working on. Open any of their repositories and read its files without leaving the page.
 
-**[Open GubGub](https://pushme-pullyou.github.io/gubgub/)** to see the one for pushme-pullyou.
+**[Open GubGub](https://pushme-pullyou.github.io/gubgub/app/)** to see the one for pushme-pullyou.
 
 ## What it shows
 
@@ -19,17 +19,21 @@ To look at someone else, choose **?** and type a name.
 
 ## Make it yours
 
-GubGub is one file. It isn't ready to install yet: numbered releases come next. When they do, you will copy it to `index.html` in your `name.github.io` repository. It works out whose page it is from the address, so every setting is optional. They are near the top of the file: featured repos, hidden repos, organizations that GitHub doesn't show, colors, fonts and more.
+GubGub is one file. To install it, download the latest release, [GubGub r1](https://pushme-pullyou.github.io/gubgub/releases/r1/index.html) (right-click, **Save link as**), and put it in your `name.github.io` repository as `index.html`. If that repository already has an `index.html`, keep a copy of it first.
 
-To see yours before installing anything, open this address with your GitHub name in place of `ladybug-tools`: [`https://pushme-pullyou.github.io/gubgub/?for=ladybug-tools`](https://pushme-pullyou.github.io/gubgub/?for=ladybug-tools)
+It works out whose page it is from the address, so every setting is optional. They are near the top of the file: featured repos, hidden repos, hidden folders, organizations that GitHub doesn't show, colors, fonts and more.
+
+**Updates:** when a newer release is out, GubGub tells you, at most once a day. You see this if you open the file from your disk, or have a token saved; your visitors don't. One button gives you the new file with your settings already in it.
+
+To see yours before installing anything, open this address with your GitHub name in place of `ladybug-tools`: [`https://pushme-pullyou.github.io/gubgub/app/?for=ladybug-tools`](https://pushme-pullyou.github.io/gubgub/app/?for=ladybug-tools)
 
 ## Links
 
 * `#blog/README.md` ~ a file in the owner's home repository
-* [`?show=orgs`](https://pushme-pullyou.github.io/gubgub/?owner=theo-armour&show=orgs) ~ organizations; `?show=people` ~ an organization's people; `?show=projects` ~ projects; `?show=commits` ~ commits
-* [`?owner=theo-armour`](https://pushme-pullyou.github.io/gubgub/?owner=theo-armour) ~ another account, as a guest
-* [`?for=ladybug-tools`](https://pushme-pullyou.github.io/gubgub/?for=ladybug-tools) ~ GubGub as if that account owned it. Add `&owner=nasa` to look at a guest from there
-* [`?owner=pushme-pullyou&repo=tootoo`](https://pushme-pullyou.github.io/gubgub/?owner=pushme-pullyou&repo=tootoo) ~ a repo; add `#` and a file's path to open that file
+* [`?show=orgs`](https://pushme-pullyou.github.io/gubgub/app/?owner=theo-armour&show=orgs) ~ organizations; `?show=people` ~ an organization's people; `?show=projects` ~ projects; `?show=commits` ~ commits
+* [`?owner=theo-armour`](https://pushme-pullyou.github.io/gubgub/app/?owner=theo-armour) ~ another account, as a guest
+* [`?for=ladybug-tools`](https://pushme-pullyou.github.io/gubgub/app/?for=ladybug-tools) ~ GubGub as if that account owned it. Add `&owner=nasa` to look at a guest from there
+* [`?owner=pushme-pullyou&repo=tootoo`](https://pushme-pullyou.github.io/gubgub/app/?owner=pushme-pullyou&repo=tootoo) ~ a repo; add `#` and a file's path to open that file
 
 Links to the April 2026 version, such as `#pushme-pullyou/tootoo`, no longer work here.
 
@@ -39,7 +43,7 @@ The [April 2026 version](https://pushme-pullyou.github.io/gubgub/april/) still h
 
 ## Working on it
 
-Edit `src/`, then run `run-tests.ps1`: it builds `index.html` and runs the tests. [AGENTS.md](AGENTS.md) has the rules.
+Edit `src/`, then run `run-tests.ps1`: it builds `app/index.html`, the latest GubGub, and runs the tests. The `index.html` in the top folder is a [TooToo](https://github.com/pushme-pullyou/tootoo) that shows [this repository's files](https://pushme-pullyou.github.io/gubgub/). [AGENTS.md](AGENTS.md) has the rules.
 
 ## See also
 
@@ -53,6 +57,9 @@ Edit `src/`, then run `run-tests.ps1`: it builds `index.html` and runs the tests
 
 ### 2026-12-16
 
+**r1**, the first release you can install. Compared with the April version:
+
+* A setting for folders to leave out of the file lists
 * A setting for organizations that GitHub doesn't show
 * The ⚙️ button's tooltip shows how many GitHub requests are left
 * Projects, a link to packages, and the GitHub profile's README as the Welcome when the home repo has none

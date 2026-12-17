@@ -23,7 +23,8 @@ test( 'settings: the owner comes from the address, unless the block names one', 
 
 test( 'settings: TooToo\'s files get the looks, and none of GubGub\'s own settings', () => {
   const given = Settings.forTooToo( Settings.read( { owner: 'a', themeColor: 'red', featured: [ 'x' ] } ) );
-  assertEqual( given, { description: '', themeColor: 'red', appName: 'a', storagePrefix: 'gubgub' } );
+  assertEqual( given, { description: '', themeColor: 'red', appName: 'a', hiddenFolders: [], storagePrefix: 'gubgub',
+    updateUrl: 'https://pushme-pullyou.github.io/gubgub/releases/latest.json', checkForUpdates: true } );
 } );
 
 test( 'addresses: bare is the owner, a bare #path is a file in the home repo, ?owner= is anyone', () => {

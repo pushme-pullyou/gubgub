@@ -25,7 +25,7 @@ const AccountView = {
   layout: () => `
     <header class="app-header"></header>
     <main class="account">
-
+      <section class="update-notice" hidden></section>
       <section class="profile"></section>
       <nav class="jump" aria-label="On this page">
         <button type="button" data-jump="collections">Collections</button>
@@ -47,7 +47,7 @@ const AccountView = {
     element.innerHTML = AccountView.layout();
     const page = { owner, element, box: find( '.profile' ), profile: null, profileError: null };
     AccountView.page = page;
-    AccountView.unmountShell = Shell.mount( { header: find( '.app-header' ), footer: find( '.app-footer' ), panel: find( '.panel' ) } );
+    AccountView.unmountShell = Shell.mount( { header: find( '.app-header' ), footer: find( '.app-footer' ), panel: find( '.panel' ), notice: find( '.update-notice' ) } );
     Router.setRepo( { owner } );
 
     find( '.jump' ).addEventListener( 'click', ( event ) => {

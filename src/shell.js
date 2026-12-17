@@ -24,7 +24,7 @@ const Shell = {
 
   // ── Mount ──
 
-  // elements: { header, footer, panel, where }. where: the line above the file tree, on the repo page only.
+  // elements: { header, footer, panel, notice, where }. where: the line above the file tree, on the repo page only.
   // Returns the unmount function.
   mount: ( elements ) => {
     Shell.el = elements;
@@ -40,7 +40,9 @@ const Shell = {
     Limits.draw();
     Shell.restorePrefs();
     Shell.showRepo();
+    const unmountUpdate = Update.mount( elements.notice );
     return () => {
+      unmountUpdate();
       document.removeEventListener( 'keydown', Shell.onPanelKey );
       document.removeEventListener( 'click', Shell.onOutsideClick );
       Events.off( 'repo-changed', Shell.showRepo );
@@ -180,7 +182,7 @@ const Shell = {
       <div class="names"></div>
       ${ SETTINGS.trying ? `<p class="notice">You are trying GubGub as ${ Shell.escape( SETTINGS.trying ) }. <a href="${ Shell.escape( location.pathname ) }">Stop trying</a></p>` : '' }
       ${ SETTINGS.known ? '' : '<p class="notice">Is this copy yours? Put your GitHub name in <code>owner</code>, in the settings near the top of index.html.</p>' }
-      <p>Made with GubGub, built ${ Shell.escape( Shell.built() ) } · <a href="${ Shell.escape( Shell.pageUrl( 'pushme-pullyou', 'gubgub', 'HEAD' ) ) }">see its files</a></p>
+      <p>Made with GubGub ${ Shell.escape( Update.release() ) }, built ${ Shell.escape( Shell.built() ) } · <a href="${ Shell.escape( Shell.pageUrl( 'pushme-pullyou', 'gubgub', 'HEAD' ) ) }">see its files</a></p>
       ${ state.repo ? '<p>Keys: <kbd>/</kbd> filter · <kbd>\\</kbd> tree · arrows move · <kbd>Ctrl</kbd>+<kbd>B</kbd> files</p>' : '' }`;
   },
 

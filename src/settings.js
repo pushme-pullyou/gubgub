@@ -32,17 +32,20 @@ const Settings = {
     const found = trying || block.owner || Settings.ownerOf( href );
     const owner = found || Settings.maker;
     const own = trying ? { storagePrefix: block.storagePrefix } : block;
-    return { featured: [], hiddenRepos: [], organizations: [], show: [], description: '', ...own,
+    return { featured: [], hiddenRepos: [], hiddenFolders: [], organizations: [], show: [], description: '', ...own,
       owner, trying, known: Boolean( found ), repo: own.repo || `${ owner }.github.io` };
   },
 
   // What TooToo's files get. Its other settings are about one repo, so they don't belong here.
   shared: [ 'subtitle', 'description', 'themeColor', 'headingFontUrl', 'headingFont', 'bodyFont', 'darkMode',
     'faviconFile', 'links', 'noindex' ],
-  forTooToo: ( settings ) => ( {
+  forTooToo: ( settings, href = location.href ) => ( {
     ...Object.fromEntries( Settings.shared.filter( ( key ) => key in settings ).map( ( key ) => [ key, settings[ key ] ] ) ),
     appName: settings.appName || settings.owner,
+    hiddenFolders: Settings.same( new URL( href ).searchParams.get( 'owner' ) || settings.owner, settings.owner ) ? settings.hiddenFolders : [],   // not in a guest's repos
     storagePrefix: settings.storagePrefix || 'gubgub',
+    updateUrl: settings.updateUrl || 'https://pushme-pullyou.github.io/gubgub/releases/latest.json',
+    checkForUpdates: settings.checkForUpdates !== false && ! settings.trying,   // a trial has no copy to update
   } ),
 
   // GitHub names ignore case.

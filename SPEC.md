@@ -1,6 +1,6 @@
 # GubGub: Specification
 
-**Status:** revised 2026-12-16. Stages 1–7 are built; 8 and 9 are to come · **Created:** 2026-12-16 · **Owner:** Theo
+**Status:** revised 2026-12-16. Stages 1–8 are built; 9 is to come · **Created:** 2026-12-16 · **Owner:** Theo
 
 GubGub is a site for one GitHub account, a user or an organization. It shows who they are, everything they have, and what they have been working on, with every file a click away.
 
@@ -107,7 +107,7 @@ Settled 2026-12-16.
 | 13 | **It works with no settings.** The owner comes from the `name.github.io` address | The same file can be copied into 50 organizations without editing it |
 | 14 | **GubGubs lead to each other.** A user's organizations and an organization's people are links | Each GubGub stays about one account, and the whole still connects |
 | 15 | **GubGub has numbered releases,** and each copy pulls its own update, as TooToo's do | People install it now |
-| 16 | **The GubGub repo's own `index.html` is a TooToo.** GubGub itself is in `releases/` | It is a repo like any other, and this is how its files are seen |
+| 16 | **The GubGub repo's own `index.html` is a TooToo.** GubGub's latest build is in `app/`, and its releases are in `releases/` | It is a repo like any other, and this is how its files are seen |
 | 17 | **Anyone can try it from a link:** `?for=name`, which wins over the file (§4) | People want to see what it looks like when they own it, before installing anything |
 
 ## 4. What the reader sees
@@ -122,13 +122,14 @@ A block near the top of `index.html`, between `GUBGUB-CONFIG-START` and `GUBGUB-
 | `repo` | The home repo, whose README is the welcome | `name.github.io` |
 | `featured` | Repos shown first, in this order | None |
 | `hiddenRepos` | Repos left out of the list | None |
+| `hiddenFolders` | Folders left out of the file list, by name, at any depth. A link to a file inside one still opens it | None. Names that start with a dot are always left out |
 | `organizations` | The owner's organizations that GitHub doesn't show (§5), to add to their list. Everyone who opens the page sees the names | None |
 | `show` | Which types appear, and in what order: `'orgs'`, `'people'`, `'repos'`, `'projects'`, `'packages'`, `'welcome'`, `'commits'` | All, big to small |
 | `appName`, `subtitle`, `description`, colors, fonts, icon, dark mode, links, `storagePrefix` | The same as in TooToo. `description` shows after the owner's name, in About and in search results; `subtitle` replaces it after the name | The full name, and the description on GitHub |
 
-`featured` and `hiddenRepos` apply only to the owner's own repos. `featured` reorders the repos loaded so far, 100 at a time.
+`featured`, `hiddenRepos` and `hiddenFolders` apply only to the owner's own repos. `featured` reorders the repos loaded so far, 100 at a time.
 
-`hiddenRepos` only tidies the page. A public repo is still public on GitHub.
+`hiddenRepos` and `hiddenFolders` only tidy the page. A public repo, with all its folders, is still public on GitHub.
 
 ### Addresses
 
@@ -278,6 +279,12 @@ Opening a repo costs one more when its link names the branch, as the links in Co
 * **The ⚙️ button's tooltip shows how many requests are left this hour,** and so does the token box. GitHub sends the number with every answer, so it costs nothing.
 * When a limit is reached, say which one, when it resets, and offer the token box
 
+### Updates
+
+A copy that is a numbered release reads `releases/latest.json`, at most once a day, and only for someone who probably looks after it: the page was opened from disk, or a token is saved. It costs nothing against GitHub's limits. When there is a newer release, a notice offers the new file with the page's own settings block already in it. A trial (`?for=`) never checks, and `checkForUpdates: false` turns it off.
+
+The latest build, `app/index.html`, is stamped `dev` and never checks.
+
 ## 6. Features
 
 | Area | First version | Later |
@@ -300,6 +307,7 @@ src/
   shell.js            header, footer, dark mode, token box
   limits.js           how many GitHub requests are left, in the ⚙️ button's tooltip
   repo.js             the repo page
+  releases.js         GubGub's names for TooToo's update code
   settings.js         GubGub's settings block, and the ones it passes on to TooToo's files
   account/
     saved.js          copies of GitHub's answers, kept in this browser
@@ -320,13 +328,14 @@ src/
     view.js           the account page
   shared/             TooToo's files, copied unchanged
 tests/                a test page with canned API answers, so it runs offline
+app/                  index.html: the latest build of GubGub, and the public demo
 releases/             rN/index.html for each release, and latest.json
 index.html            a TooToo, showing this repo
-assemble.ps1          src/ → build/index.html, or a release
+assemble.ps1          src/ → app/index.html, or a release
 run-tests.ps1         headless Chrome, PASS / FAIL
 ```
 
-**New code budget:** about 1,450 lines of JavaScript and CSS, not counting `shared/`. It is about 1,430 after stage 7.
+**New code budget:** about 1,600 lines of JavaScript and CSS, not counting `shared/`. It is about 1,450 after stage 8.
 
 ### Types
 
@@ -352,13 +361,13 @@ Each type of thing is one object, the way each file type is in TooToo's loaders:
 
 | TooToo file | In GubGub |
 | --- | --- |
-| `core/config.js`, `state.js`, `router.js` | Unchanged |
+| `core/config.js`, `state.js`, `router.js`, `update.js` | Unchanged. `releases.js` gives `update.js` GubGub's name and markers |
 | `sources/github.js` | Unchanged |
 | `loaders/*` | Unchanged |
 | `ui/tree.js`, `ui/content.js`, `styles.css` | Unchanged |
-| `views/browser.js` | GubGub's own short version, `repo.js`: no local folders, no update notice |
+| `views/browser.js` | GubGub's own short version, `repo.js`: no local folders |
 | `ui/shell.js` | GubGub's own: TooToo's is tied to its release number and "Get TooToo". It must keep the four parts the other files use: `Shell.escape`, `githubMark`, `load`, `save` |
-| `sources/local.js`, `core/update.js`, `ui/get.js` | Not used |
+| `sources/local.js`, `ui/get.js` | Not used |
 
 ### How the code is shared
 
@@ -387,7 +396,7 @@ Stages 1–5 were built 2026-12-16. The revision:
    4. The `organizations` setting (§4). Built 2026-12-16
 
    *Done when* you can go from Theo to `ladybug-tools` to one of its people and home again, and see all the Python repos of `nasa` loaded so far with one click
-8. **Releases.** `releases/r1/`, `latest.json`, the update notice, and a TooToo as this repo's `index.html`. *Done when* a copy can be updated and keeps its settings
+8. **Releases.** `releases/r1/`, `latest.json`, the update notice, and a TooToo as this repo's `index.html`. Built 2026-12-16. *Done when* a copy can be updated and keeps its settings
 9. **First homes.** `theo-armour.github.io` and `pushme-pullyou.github.io`, which are TooToos today. *Done when* both are live and their old addresses still work
 
 The other organizations follow one at a time. Some already have a site of their own at their Pages address, and some are shared with other people, so each is looked at before anything is replaced.

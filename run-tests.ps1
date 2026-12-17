@@ -1,9 +1,12 @@
 # run-tests.ps1: assemble, run the suite in headless Chrome on src/ and on the build,
 # then report line counts against the size budget (SPEC.md §7).
 #
-#   pwsh -File run-tests.ps1
+#   pwsh -File run-tests.ps1               src/, then app/index.html
+#   pwsh -File run-tests.ps1 -Release r2   that release, without building anything
 #
 # Exits non-zero when any test fails or a run prints no "PASS n / FAIL n" line.
+
+param( [string] $Release = '' )
 
 $ErrorActionPreference = 'Stop'
 
@@ -11,13 +14,14 @@ $root = $PSScriptRoot
 $chrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
 if ( -not ( Test-Path $chrome ) ) { throw "Chrome not found at $chrome" }
 
-& ( Join-Path $root 'assemble.ps1' )
+if ( -not $Release ) { & ( Join-Path $root 'assemble.ps1' ) }
 
 $testsUrl = ( [Uri] ( Join-Path $root 'tests\index.html' ) ).AbsoluteUri
 $failed = $false
 
 Write-Host ''
-foreach ( $run in @( @{ Name = 'src'; Query = '' }, @{ Name = 'build'; Query = '?build=1' } ) ) {
+$runs = if ( $Release ) { @( @{ Name = $Release; Query = "?build=releases/$Release" } ) } else { @( @{ Name = 'src'; Query = '' }, @{ Name = 'build'; Query = '?build=app' } ) }
+foreach ( $run in $runs ) {
   $out = Join-Path $env:TEMP "gubgub-tests-$( $run.Name ).html"
   Remove-Item $out -ErrorAction SilentlyContinue
   # Chrome's own log noise goes to stderr, so it is kept out of the report.
@@ -47,7 +51,7 @@ foreach ( $run in @( @{ Name = 'src'; Query = '' }, @{ Name = 'build'; Query = '
   }
 }
 
-# Line counts: per file at most about 300; GubGub's own JS + CSS (not shared/) at most about 1,450.
+# Line counts: per file at most about 300; GubGub's own JS + CSS (not shared/) at most about 1,600.
 Write-Host ''
 Write-Host 'Line counts (src/):'
 $total = 0
@@ -59,7 +63,7 @@ foreach ( $file in Get-ChildItem $srcFolder -Recurse -File | Sort-Object FullNam
   Write-Host ( '  {0,5}  {1}{2}' -f $lines, $relative, $flag )
   if ( $file.Extension -in '.js', '.css' -and $relative -notlike 'shared/*' ) { $total += $lines }
 }
-$flag = if ( $total -gt 1450 ) { '  OVER BUDGET' } else { '' }
-Write-Host ( '  GubGub''s own JS + CSS: {0} / 1450{1}' -f $total, $flag )
+$flag = if ( $total -gt 1600 ) { '  OVER BUDGET' } else { '' }
+Write-Host ( '  GubGub''s own JS + CSS: {0} / 1600{1}' -f $total, $flag )
 
 exit $( if ( $failed ) { 1 } else { 0 } )

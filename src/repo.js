@@ -21,6 +21,7 @@ const RepoView = {
       </nav>
       <div class="resizer" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
       <main class="content">
+        <section class="update-notice" hidden></section>
         <div class="file-view"></div>
         ${ RepoView.toTop }
       </main>
@@ -45,7 +46,7 @@ const RepoView = {
     state.source = source;
     state.tree = null;   // no files until the source lists them
     RepoView.unmounts = [
-      Shell.mount( { header: find( '.app-header' ), footer: find( '.app-footer' ), panel: find( '.panel' ), where: find( '.repo-links' ) } ),
+      Shell.mount( { header: find( '.app-header' ), footer: find( '.app-footer' ), panel: find( '.panel' ), notice: find( '.update-notice' ), where: find( '.repo-links' ) } ),
       Tree.mount( element ),
       Content.mount( find( '.file-view' ) ),
     ];

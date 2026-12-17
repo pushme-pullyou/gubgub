@@ -49,9 +49,10 @@ if ( buildMode ) {
   test( 'build: nothing points into src/, and the build is stamped', () => {
     const local = [ ...document.querySelectorAll( 'script[src], link[rel=stylesheet]' ) ]
       .map( ( node ) => node.getAttribute( 'src' ) || node.getAttribute( 'href' ) )
-      .filter( ( url ) => ! /^https?:/.test( url ) && ! url.startsWith( 'tests/' ) );
+      .filter( ( url ) => ! /^https?:/.test( url ) && ! url.includes( '/tests/' ) );
     assertEqual( local, [] );
     assert( /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test( Shell.built() ), `bad stamp "${ Shell.built() }"` );
+    assertEqual( Update.release(), buildMode === 'app' ? 'dev' : buildMode.replace( 'releases/', '' ) );
   } );
 }
 
@@ -161,3 +162,16 @@ test( 'limits: the ⚙️ button\'s tooltip shows the requests left, whatever or
     assertEqual( shown(), `${ ( 4990 ).toLocaleString() } of ${ ( 5000 ).toLocaleString() }`, 'one without the token counted:' );
   } finally { Limits.latest = original.latest; GitHub.getToken = original.getToken; }
 } ) );
+
+test( 'settings: hiddenFolders leaves folders out of the owner\'s file lists, not a guest\'s', () => {
+  const shows = ( path, query ) => {
+    const href = `https://mock.github.io/${ query }`;
+    const config = Config.merge( Settings.forTooToo( Settings.read( { hiddenFolders: [ 'images' ] }, href ), href ) );
+    return Tree.isVisible( { path, type: 'file' }, config );
+  };
+  assertEqual( shows( 'Images/a.png', '' ), false, 'the home repo:' );
+  assertEqual( shows( 'docs/Images/a.png', '?owner=Mock&repo=pages' ), false, 'another repo of the owner, at any depth:' );
+  assertEqual( shows( 'docs/a.png', '' ), true, 'a folder that isn\'t named:' );
+  assertEqual( shows( 'Images/a.png', '?owner=nasa&repo=x' ), true, 'a guest\'s repo:' );
+  assertEqual( shows( 'Images/a.png', '?for=nasa' ), true, 'someone trying this copy:' );
+} );

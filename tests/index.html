@@ -26,14 +26,15 @@
 <script>
 // One suite, run two ways:
 //   tests/index.html            loads the src/ files into this page, then the tests;
-//   tests/index.html?build=1  opens index.html in a frame and runs the same tests inside it,
+//   tests/index.html?build=app  opens app/index.html in a frame and runs the same tests inside it,
+//                               (or ?build=releases/r1, for a release)
 //                               so they test the assembled file's own inlined code.
-const buildMode = new URLSearchParams( location.search ).has( 'build' );
+const buildMode = new URLSearchParams( location.search ).get( 'build' );   // a folder, or null
 
 
 // The app's src/ scripts, in the same order as src/index.html (a test checks this).
 const appScripts = [
-  'settings.js', 'shared/core/config.js', 'shared/core/state.js', 'shared/core/router.js', 'shared/sources/github.js',
+  'settings.js', 'shared/core/config.js', 'shared/core/state.js', 'shared/core/router.js', 'shared/sources/github.js', 'shared/core/update.js', 'releases.js',
   'shared/loaders/markdown.js', 'shared/loaders/code.js', 'shared/loaders/media.js', 'shared/loaders/text.js',
   'shared/loaders/pdf.js', 'shared/loaders/csv.js', 'shared/loaders/html.js', 'shared/loaders/index.js',
   'limits.js', 'shell.js', 'shared/ui/tree.js', 'shared/ui/content.js', 'repo.js',
@@ -41,7 +42,7 @@ const appScripts = [
 ].map( ( path ) => `../src/${ path }` );
 
 // test.js first (it counts scripts that fail to load), then the helpers, then the tests.
-const testScripts = [ 'test.js', 'mock-source.js', 'test-repo.js', 'test-account.js', 'test-names.js', 'test-home.js' ];
+const testScripts = [ 'test.js', 'mock-source.js', 'test-repo.js', 'test-account.js', 'test-names.js', 'test-home.js', 'test-updates.js' ];
 
 // Adds scripts to a document one after another, each after the one before has run.
 const loadInto = async ( doc, urls ) => {
@@ -56,22 +57,22 @@ const loadInto = async ( doc, urls ) => {
   }
 };
 
-// Build mode: index.html in a frame, its own startup view removed, the tests added.
+// Build mode: the built page in a frame, its own startup view removed, the tests added.
 const openBuild = async () => {
   const frame = document.createElement( 'iframe' );
-  frame.src = '../index.html?owner=.';   // an impossible name, so the page asks GitHub nothing
+  frame.src = `../${ buildMode }/index.html?owner=.`;   // an impossible name, so the page asks GitHub nothing
   document.body.append( frame );
   await new Promise( ( resolve ) => frame.addEventListener( 'load', resolve, { once: true } ) );
   const app = frame.contentWindow;
   // Top-level const names aren't window properties, so they're reached through eval.
   app.eval( 'AccountView.unmount()' );   // the tests mount their own views
-  app.buildMode = true;
-  await loadInto( app.document, testScripts.map( ( name ) => `tests/${ name }` ) );
+  app.buildMode = buildMode;
+  await loadInto( app.document, testScripts.map( ( name ) => new URL( name, location.href ).href ) );
   return app;
 };
 
 const start = async () => {
-  document.getElementById( 'mode' ).textContent = buildMode ? 'Mode: build (index.html)' : 'Mode: src/';
+  document.getElementById( 'mode' ).textContent = buildMode ? `Mode: build (${ buildMode }/index.html)` : 'Mode: src/';
   if ( ! buildMode ) { await loadInto( document, [ testScripts[ 0 ], ...appScripts, ...testScripts.slice( 1 ) ] ); }
   const app = buildMode ? await openBuild() : window;
   app.eval( 'runTests' )( document.getElementById( 'results' ), document.getElementById( 'summary' ) );
