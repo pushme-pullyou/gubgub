@@ -42,6 +42,7 @@ Only when Theo asks.
 - `app/`: the latest build of GubGub. This is the one to open.
 - `releases/`: one folder for each release, and `latest.json`, which every copy's update check reads.
 - `tests/`: [index.html](tests/index.html) is the suite; `?build=app` runs it inside the built page.
-- `april/`: the April 2026 version, kept until gists and statistics return. Don't change it.
-- `.archive/`: old snapshots. Not a source.
+- `april/`: the April 2026 version, kept until gists and statistics return. Don't change it. `prompt-discover.md` describes its Discover page, for DabDab.
+- `.archive/`: dated backups, when there are any. Keep only the newest two of each file: Git has the rest.
+- `demos/`: GubGubs for other organizations, each a release with its own settings, labeled as a demo and with `noindex`.
 - [0-gubgub-agenda.md](0-gubgub-agenda.md): priorities. [0-gubgub-journal.md](0-gubgub-journal.md): notes.
