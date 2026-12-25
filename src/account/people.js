@@ -4,6 +4,7 @@ const People = {
 
   ...Orgs,
   adds: undefined,   // the setting is for organizations
+  draw: ( people ) => Orgs.listHtml( people, 'person' ),
   name: 'people',
   label: 'People',
   only: 'Organization',

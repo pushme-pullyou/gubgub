@@ -201,6 +201,32 @@ test( 'preview: a private repo is read with the token, through the API', () => a
   assert( page.asked.includes( 'https://api.github.com/repos/Someone/gamma/contents/README.md' ), page.asked.join( ' ' ) );
 } ) );
 
+const orgLink = ( page, name ) => page.find( `[data-org="${ name }"]` );
+
+test( 'preview: a click on an organization shows its Welcome beside the list, and a button opens its page', () => withAccount( withOrgs, async ( page ) => {
+  const before = location.href;
+  const asked = page.asked.length;
+  orgLink( page, 'Club' ).click();
+  await waitFor( () => previewed( page ) === 'Club' );
+  assertEqual( page.find( '.activity h1' ).textContent, 'Us' );
+  assertEqual( Router.parse( page.find( '.activity .primary' ).href ), { owner: 'Club', repo: '', branch: '', path: '', heading: '' } );
+  assertEqual( [ location.href, page.asked.length ], [ before, asked ], 'the address, or requests that count:' );
+  assert( orgLink( page, 'Club' ).hasAttribute( 'aria-current' ), 'not marked in the list' );
+  orgLink( page, 'Club' ).dispatchEvent( new KeyboardEvent( 'keydown', { key: 'ArrowDown', bubbles: true, cancelable: true } ) );
+  await waitFor( () => previewed( page ) === 'zeta' );
+  assert( page.find( '.activity .pane' ).textContent.includes( 'organization has no README' ), 'no message' );
+}, 'someone', 'orgs', ( url ) => ( url.endsWith( '/Club/.github/HEAD/profile/README.md' ) ? '# Us' : '' ) ) );
+
+test( 'preview: a click on a person shows their Welcome too', () => withAccount( withPeople( 2 ), async ( page ) => {
+  page.find( '[data-person=person0]' ).click();
+  await waitFor( () => previewed( page ) === 'person0' );
+  assertEqual( page.find( '.activity h1' ).textContent, 'Me' );
+  assertEqual( Router.parse( page.find( '.activity .primary' ).href ).owner, 'person0' );
+  page.find( '[data-person=person1]' ).click();
+  await waitFor( () => previewed( page ) === 'person1' );
+  assert( page.find( '.activity .pane' ).textContent.includes( 'This person has no README' ), 'no message' );
+}, 'club', 'people', ( url ) => ( url.endsWith( '/person0/person0/HEAD/README.md' ) ? '# Me' : '' ) ) );
+
 test( 'columns: dragging the bar resizes the panels, and the width is kept', () => atHome( {}, ( page ) => {
   const original = Shell.save;
   const kept = {};

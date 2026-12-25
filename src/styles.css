@@ -62,7 +62,7 @@ body.dark-mode { color-scheme: dark; }
 .item p { margin: 0.15em 0 0; overflow-wrap: anywhere; }
 .item-name { font-weight: bold; text-decoration: none; }
 .item-name:hover { text-decoration: underline; }
-.item:has( [data-repo][aria-current] ) { background: var(--color-active); }
+.item:has( .item-name[aria-current] ) { background: var(--color-active); }
 .mark { padding: 0 0.4em; font-size: 0.8em; color: var(--color-muted); border: 1px solid var(--color-border); border-radius: var(--radius); }
 
 .activity .markdown-body { overflow-wrap: anywhere; }

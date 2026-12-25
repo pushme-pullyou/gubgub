@@ -170,7 +170,7 @@ Links in the README to files in the home repo open those files on the repo page.
 
 ### Going from one GubGub to another
 
-* Choosing an organization or a user opens that account in the GubGub you are in. That always works, whether or not they have one of their own
+* Choosing an organization or a person shows their Welcome first, and **Open all repos** there leads to their account page, in the GubGub you are in. That always works, whether or not they have a GubGub of their own
 * Their page has a link to their own site, where their own GubGub would be
 * When a guest is on show, the header always has a way back to the front page
 
@@ -200,8 +200,8 @@ An organization's page has **People**, GitHub's own word, where a person's has *
 
 * **Profile,** for a guest: picture, name, description, location, and counts of repos and followers. An organization is labelled as one. Summary numbers ("Stats" in the April version) belong here
 * **Collections:** things that exist. **Repos,** which it starts on: every repo, with description, language, stars and last push. Before it, one type that depends on the owner:
-  * **Organizations,** for a person: the memberships they have made public, and those named in the settings
-  * **People,** for an organization: its members, as far as GitHub shows them (§5), 100 at a time. Each leads to their own account page
+  * **Organizations,** for a person: the memberships they have made public, and those named in the settings. A click on one shows its Welcome in the panel beside the list, as a click on a repo shows its README (below). (Theo, 2026-12-24)
+  * **People,** for an organization: its members, as far as GitHub shows them (§5), 100 at a time. A click on one shows their Welcome too
 * In the repo list:
   * Featured repos come first
   * Sorted by last push; can also sort by name or stars
@@ -339,7 +339,7 @@ src/
     packages.js       a link to the packages on GitHub
     commits.js        an Activity type: commits
     readme.js         draws a repo's README, for the welcome and the preview
-    preview.js        a click on a repo shows its README
+    preview.js        a click on a repo, an organization or a person shows the README
     columns.js        the bar between the two panels
     name-box.js       the name box and the recent accounts
     view.js           the account page
@@ -355,7 +355,7 @@ assemble.ps1          src/ → app/index.html, or a release
 run-tests.ps1         headless Chrome, PASS / FAIL
 ```
 
-**New code budget:** about 1,600 lines of JavaScript and CSS, not counting `shared/`. It is 1,506 on 2026-12-24.
+**New code budget:** about 1,600 lines of JavaScript and CSS, not counting `shared/`. It is 1,515 on 2026-12-24.
 
 ### Types
 

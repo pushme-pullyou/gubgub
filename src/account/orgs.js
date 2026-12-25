@@ -23,9 +23,12 @@ const Orgs = {
 
   text: ( org ) => `${ org.login } ${ org.about }`,
 
-  draw: ( orgs ) => `<ul>${ orgs.sort( ( a, b ) => a.login.localeCompare( b.login ) ).map( ( org ) => `<li class="item org">
+  draw: ( orgs ) => Orgs.listHtml( orgs, 'org' ),
+
+  // kind: 'org' or 'person'. A plain click shows the README first (preview.js).
+  listHtml: ( orgs, kind ) => `<ul>${ orgs.sort( ( a, b ) => a.login.localeCompare( b.login ) ).map( ( org ) => `<li class="item org">
     <img class="avatar" src="${ Shell.escape( org.avatar ) }" alt="">
-    <div><a class="item-name" href="${ Shell.escape( Shell.pageUrl( org.login ) ) }">${ Shell.escape( org.login ) }</a>
+    <div><a class="item-name" data-${ kind }="${ Shell.escape( org.login ) }"${ org.login === Preview.shown ? ' aria-current' : '' } href="${ Shell.escape( Shell.pageUrl( org.login ) ) }">${ Shell.escape( org.login ) }</a>
       ${ org.about ? `<p>${ Shell.escape( org.about ) }</p>` : '' }</div>
   </li>` ).join( '' ) }</ul>`,
 
