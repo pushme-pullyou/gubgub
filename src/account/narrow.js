@@ -1,4 +1,4 @@
-// narrow.js: the buttons above a list that narrow it, such as [Python 29] [C 25].
+// narrow.js: the buttons above a list that narrow it, such as [Python 29] [C 25]. They show when 'Narrow' is clicked.
 // A type offers them with narrows: [ { label, of, tuckSingles } ]. of( item ) gives the item's values, e.g. [ 'Python' ].
 // tuckSingles: a value that only one item has goes behind '+12 more'.
 
@@ -6,8 +6,11 @@ const Narrow = {
 
   most: 8,   // buttons in a row, before '+12 more'
 
-  mount: ( list, element ) => {
-    Object.assign( list, { narrow: element, chosen: {}, opened: {} } );
+  // toggle: the 'Narrow' button, for a type that has narrows.
+  mount: ( list, element, toggle ) => {
+    Object.assign( list, { narrow: element, toggle, chosen: {}, opened: {} } );
+    element.hidden = true;
+    toggle?.addEventListener( 'click', () => { element.hidden = ! element.hidden; Narrow.drawToggle( list ); } );
     element.addEventListener( 'click', ( event ) => {
       const button = event.target.closest( 'button' );
       if ( ! button ) { return; }
@@ -44,11 +47,22 @@ const Narrow = {
     return `<p role="group" aria-label="${ row.label }"><span class="facts">${ row.label }</span> ${ buttons.join( ' ' ) }</p>`;
   },
 
+  // 'Narrow', or 'Narrow: Python, space' so a choice still shows when the buttons don't.
+  drawToggle: ( { narrow, toggle, chosen } ) => {
+    const values = Object.values( chosen ).filter( Boolean );
+    toggle.textContent = values.length ? `Narrow: ${ values.join( ', ' ) }` : 'Narrow';
+    toggle.classList.toggle( 'on', values.length > 0 );
+    toggle.setAttribute( 'aria-expanded', ! narrow.hidden );
+  },
+
   draw: ( list, items ) => {
-    const rows = ( list.type.narrows || [] ).map( ( row ) => Narrow.rowHtml( list, row, items ) ).join( '' );
+    if ( ! list.toggle ) { return; }
+    const rows = list.type.narrows.map( ( row ) => Narrow.rowHtml( list, row, items ) ).join( '' );
     const { length } = list.found.items;
     const partly = rows && length < list.found.total ? `<p class="facts">Counted in the first ${ length } of ${ list.found.total }.</p>` : '';
     list.narrow.innerHTML = rows + partly;
+    list.toggle.hidden = ! rows;
+    Narrow.drawToggle( list );
   },
 
 };

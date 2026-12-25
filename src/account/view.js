@@ -3,9 +3,9 @@
 
 const AccountView = {
 
-  // On the page, and within each list, big comes before small: organizations or people, repos, gists, then commits, issues.
-  collections: [ Orgs, People, Repos, Projects, Packages ],   // add a type of thing that exists here
-  activity: [ Welcome, Commits ],   // add a type of thing that happened here
+  // On the page, and within each list, big comes before small: organizations or people, repos, projects, gists, then commits, issues.
+  collections: [ Orgs, People, Repos, Projects, Gists, Packages ],   // add a type of thing that exists here
+  activity: [ Welcome, Commits, Issues ],   // add a type of thing that happened here
 
   // A side's types. The 'show' setting can choose and order them; a side it doesn't mention keeps its own.
   typesOf: ( side ) => {
@@ -22,6 +22,13 @@ const AccountView = {
   // show: the names in the address, one for each side that isn't at its start, e.g. 'orgs commits'.
   typeFor: ( side, show ) => AccountView.pagesOf( side ).find( ( type ) => ( show || '' ).split( ' ' ).includes( type.name ) ) || AccountView.startOf( side ),
 
+  // Collections is an accordion: a heading for each type, and one of them open.
+  foldsHtml: () => [ ...new Set( [ ...AccountView.typesOf( 'collections' ), AccountView.startOf( 'collections' ) ] ) ].map( ( type ) => `
+    <section class="fold" data-type="${ type.name }" hidden>
+      <h2><a><span>${ type.label }</span> <small class="fold-count"></small></a></h2>
+      ${ type.link ? '' : '<div class="pane" hidden></div>' }
+    </section>` ).join( '' ),
+
   layout: () => `
     <header class="app-header"></header>
     <main class="account">
@@ -32,7 +39,7 @@ const AccountView = {
         <button type="button" data-jump="activity">Activity</button>
       </nav>
       <div class="columns">
-        <div class="collections"><nav class="types" aria-label="Collections"></nav><section class="pane"></section></div>
+        <div class="collections">${ AccountView.foldsHtml() }</div>
         <div class="resizer" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
         <div class="activity"><nav class="types" aria-label="Activity"></nav><section class="pane"></section></div>
       </div>
@@ -45,7 +52,7 @@ const AccountView = {
     const find = ( selector ) => element.querySelector( selector );
     element.classList.add( 'account-view' );
     element.innerHTML = AccountView.layout();
-    const page = { owner, element, box: find( '.profile' ), profile: null, profileError: null, has: {} };
+    const page = { owner, element, box: find( '.profile' ), profile: null, profileError: null, has: {}, lists: {} };
     AccountView.page = page;
     AccountView.unmountShell = Shell.mount( { header: find( '.app-header' ), footer: find( '.app-footer' ), panel: find( '.panel' ), notice: find( '.update-notice' ) } );
     Router.setRepo( { owner } );
@@ -58,7 +65,8 @@ const AccountView = {
       find( '.columns' ).innerHTML = `<p class="message">${ Shell.escape( AccountApi.error( 'not-found', { name: owner } ).message ) }</p>`;
       return;
     }
-    page.collections = List.mount( find( '.collections .pane' ), { owner, type: AccountView.typeFor( 'collections', show ), onFound: () => AccountView.drawProfile( page ) } );
+    AccountView.openFold( page, AccountView.typeFor( 'collections', show ) );
+    find( '.collections' ).addEventListener( 'click', ( event ) => AccountView.onFoldClick( page, event ) );
     page.activity = { type: AccountView.typeFor( 'activity', show ) };
     Columns.mount( find( '.columns' ) );
     Preview.mount( page );
@@ -79,14 +87,45 @@ const AccountView = {
     return isOne && found.items[ 0 ] && ! found.items[ 0 ].empty ? found.items[ 0 ] : null;
   },
   go: ( url ) => location.replace( url ),   // replace: Back skips this page. Tests swap in a fake
+  setAddress: ( url ) => history.replaceState( null, '', url ),   // the same page, so nothing loads again. Also swapped
 
-  // Some types are often empty, and get a button only when there is something in them. Finding out costs a request
-  // for each, so the answer is kept for a day. When GitHub doesn't answer, the button shows: there may be something.
+  // ── The accordion ──
+
+  // Opens one type's list, which closes the one before. A list keeps its filter for when it is opened again.
+  openFold: ( page, type ) => {
+    const fold = page.element.querySelector( `.fold[data-type=${ type.name }]` );
+    page.lists[ type.name ] ||= List.mount( fold.querySelector( '.pane' ), { owner: page.owner, type,
+      count: fold.querySelector( '.fold-count' ), onFound: () => AccountView.drawProfile( page ) } );
+    page.collections = page.lists[ type.name ];
+  },
+
+  // A heading is a link, so a Ctrl, Shift or middle click still opens it in a new tab or window. One section is always open.
+  onFoldClick: ( page, event ) => {
+    const link = event.target.closest( '.fold > h2 a' );
+    const type = link && AccountView.pagesOf( 'collections' ).find( ( each ) => each.name === link.closest( '.fold' ).dataset.type );
+    if ( ! type || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ) { return; }
+    event.preventDefault();
+    if ( type === page.collections.type ) { return; }
+    AccountView.openFold( page, type );
+    AccountView.drawTypes( page );
+    AccountView.setAddress( link.href );
+    if ( Columns.isNarrow() ) { link.scrollIntoView( { block: 'nearest' } ); }   // the list above it has closed
+    List.load( page.collections );
+  },
+
+  // How many there are, from what is known already: a list, a saved copy or the profile. '' when nothing says.
+  countOf: ( page, type ) => {
+    const found = page.lists[ type.name ]?.found || Saved.read( `${ type.name }:${ page.owner }` )?.data;
+    return found ? List.totalText( type, page.owner, found ) : page.profile?.[ type.inProfile ] ?? '';
+  },
+
+  // Some types are often empty, and get a heading only when there is something in them. Finding out costs a request
+  // for each, so the answer is kept for a day. When GitHub doesn't answer, the heading shows: there may be something.
   // Not when only the token's missing permission is in the way ('project-limit'): that says nothing about the account.
   lookForMore: async ( page ) => {
     await Promise.all( [ page.profileLoaded, page.collectionsLoaded ] );
     const kind = AccountView.who( page ).type;
-    const types = AccountView.typesOf( 'collections' ).filter( ( type ) => type.oftenEmpty && type !== page.collections.type && ( ! type.only || type.only === kind ) );
+    const types = AccountView.typesOf( 'collections' ).filter( ( type ) => type.oftenEmpty && ! type.inProfile && type !== page.collections.type && ( ! type.only || type.only === kind ) );
     if ( ! kind || page.leaving ) { return; }
     await Promise.all( types.map( async ( type ) => {
       const name = `${ type.name }:${ page.owner }`;
@@ -95,7 +134,7 @@ const AccountView = {
         const { items } = ( Saved.isOlderThan( copy, 24 * 60 ) ? Saved.write( name, await type.load( page ) ) : copy ).data;
         page.has[ type.name ] = items.length > 0 || Boolean( type.adds?.( page.owner, items ).length );
       } catch ( error ) { page.has[ type.name ] = error.kind !== 'project-limit'; }
-      AccountView.drawTypes( page, 'collections' );
+      AccountView.drawTypes( page );
     } ) );
   },
 
@@ -131,7 +170,7 @@ const AccountView = {
   // ── Who this is ──
 
   // The repos known so far, here or in the saved copy.
-  reposOf: ( page ) => ( ( page.collections.type === Repos ? page.collections.found : ( Saved.read( `repos:${ page.owner }` ) || {} ).data ) || { items: [] } ).items,
+  reposOf: ( page ) => ( page.lists.repos?.found || Saved.read( `repos:${ page.owner }` )?.data || { items: [] } ).items,
 
   // What is known so far: the profile, else what the first repo (here or in the saved copy) says about its owner.
   who: ( page ) => {
@@ -167,21 +206,41 @@ const AccountView = {
     AccountView.drawProfile( page );
   },
 
-  // The row of type buttons: ordinary links, so each choice has an address. None until a side has two types to offer.
-  drawTypes: ( page, side ) => {
-    const kind = AccountView.who( page ).type;
-    const types = AccountView.typesOf( side ).filter( ( type ) => ( ! type.only || type.only === kind ) && ! ( type === Welcome && page.noWelcome )
-      && ( ! type.oftenEmpty || type === page[ side ].type || page.has[ type.name ] ) );
-    // Choosing on one side leaves the other side as it is.
-    const link = ( type ) => {
-      if ( type.link ) { return `<a class="button" href="${ Shell.escape( type.link( page.owner, kind ) ) }" title="On GitHub">${ type.label }</a>`; }
-      const url = new URL( AccountView.reposOf( page ).length === 1 ? Shell.accountUrl( page.owner ) : Shell.pageUrl( page.owner ) );
-      const show = [ 'collections', 'activity' ].map( ( each ) => [ each, each === side ? type : page[ each ].type ] )
-        .filter( ( [ each, shown ] ) => shown !== AccountView.startOf( each ) && ! ( each === 'activity' && page.noWelcome ) ).map( ( [ , shown ] ) => shown.name );
-      if ( show.length ) { url.searchParams.set( 'show', show.join( ' ' ) ); }
-      return `<a class="button" href="${ Shell.escape( url.href ) }"${ type === page[ side ].type && ! ( side === 'activity' && Preview.shown ) ? ' aria-current="page"' : '' }>${ type.label }</a>`;
-    };
-    page.element.querySelector( `.${ side } .types` ).innerHTML = types.length > 1 ? types.map( link ).join( ' ' ) : '';
+  // The types to offer: what this account can have, and anything already open.
+  offered: ( page, side ) => AccountView.typesOf( side ).filter( ( type ) => type === page[ side ].type || page.lists[ type.name ]
+    || ( ( ! type.only || type.only === AccountView.who( page ).type ) && ! ( type === Welcome && page.noWelcome ) && ( ! type.oftenEmpty || AccountView.hasSome( page, type ) ) ) ),
+
+  // The profile tells for some types. Without it, or in a copy from before it did, the heading shows: there may be something.
+  hasSome: ( page, type ) => ( type.inProfile ? page.profile ? page.profile[ type.inProfile ] !== 0 : Boolean( page.profileError ) : page.has[ type.name ] ),
+
+  // Each choice has an address. Choosing on one side leaves the other side as it is.
+  addressOf: ( page, side, type ) => {
+    if ( type.link ) { return type.link( page.owner, AccountView.who( page ).type ); }
+    const url = new URL( AccountView.reposOf( page ).length === 1 ? Shell.accountUrl( page.owner ) : Shell.pageUrl( page.owner ) );
+    const show = [ 'collections', 'activity' ].map( ( each ) => [ each, each === side ? type : page[ each ].type ] )
+      .filter( ( [ each, shown ] ) => shown !== AccountView.startOf( each ) && ! ( each === 'activity' && page.noWelcome ) ).map( ( [ , shown ] ) => shown.name );
+    if ( show.length ) { url.searchParams.set( 'show', show.join( ' ' ) ); }
+    return url.href;
+  },
+
+  // The accordion's headings, and Activity's row of buttons. No buttons until there are two types to offer.
+  drawTypes: ( page ) => {
+    const folds = AccountView.offered( page, 'collections' );
+    page.element.querySelectorAll( '.fold' ).forEach( ( fold ) => {
+      const type = AccountView.collections.find( ( each ) => each.name === fold.dataset.type );
+      const link = fold.querySelector( 'h2 a' );
+      const isOpen = type === page.collections.type;
+      fold.hidden = ! isOpen && ! folds.includes( type );
+      fold.classList.toggle( 'open', isOpen );
+      link.href = AccountView.addressOf( page, 'collections', type );
+      if ( type.link ) { link.title = 'On GitHub'; return; }
+      link.setAttribute( 'aria-expanded', isOpen );
+      fold.querySelector( '.pane' ).hidden = ! isOpen;
+      if ( ! isOpen ) { fold.querySelector( '.fold-count' ).textContent = AccountView.countOf( page, type ); }   // an open list writes its own
+    } );
+    const types = AccountView.offered( page, 'activity' );
+    page.element.querySelector( '.activity .types' ).innerHTML = types.length < 2 ? '' : types.map( ( type ) =>
+      `<a class="button" href="${ Shell.escape( AccountView.addressOf( page, 'activity', type ) ) }"${ type === page.activity.type && ! Preview.shown ? ' aria-current="page"' : '' }>${ type.label }</a>` ).join( ' ' );
   },
 
   // Only web addresses become links. 'example.com' gets https://.
@@ -217,11 +276,11 @@ const AccountView = {
       ${ who.avatar ? `<a href="${ github }" title="${ esc( who.login ) } on GitHub"><img class="avatar" src="${ esc( who.avatar ) }" alt="${ esc( who.login ) } on GitHub"></a>` : '' }
       <div>
         <h1>${ site ? `<a href="${ site }" title="${ site }">${ name }</a>` : name }</h1>
-        ${ who.about ? `<p>${ esc( who.about ) }</p>` : '' }
+        ${ who.about ? `<p class="about" title="${ esc( who.about ) }">${ esc( who.about ) }</p>` : '' }
         <p class="facts">${ facts.filter( Boolean ).join( ' · ' ) }</p>
-        ${ missing ? `<p class="facts">The full profile is missing: ${ esc( missing ) }</p>` : '' }
+        ${ missing ? `<p class="facts missing">The full profile is missing: ${ esc( missing ) }</p>` : '' }
       </div>`;
-    if ( page.activity ) { [ 'collections', 'activity' ].forEach( ( side ) => AccountView.drawTypes( page, side ) ); }
+    if ( page.activity ) { AccountView.drawTypes( page ); }
   },
 
 };

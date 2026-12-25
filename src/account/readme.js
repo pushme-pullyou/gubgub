@@ -28,20 +28,20 @@ const Readme = {
     for ( const path of paths ) {
       try {
         await ( path.endsWith( '.md' ) ? MarkdownLoader : TextLoader ).render( { path, name: path, source }, element );
-        element.querySelectorAll( 'a[href]' ).forEach( ( link ) => Readme.fixLink( link, element, path, Shell.pageUrl( owner, name, 'HEAD' ) ) );
+        element.querySelectorAll( 'a[href]' ).forEach( ( link ) => Readme.fixLink( link, element, path, ( to, heading ) => Router.build( { owner, repo: name, branch: 'HEAD', path: Loaders.resolvePath( path, to ), heading }, Shell.pageUrl( owner, name, 'HEAD' ) ) ) );
         return true;
       } catch ( error ) { /* try the next name */ }
     }
     return false;
   },
 
-  // A link to a file opens it on the Repo page. A link to a heading scrolls to it.
-  fixLink: ( link, element, readme, repoUrl ) => {
+  // A link to a file goes where addressOf( path, heading ) says. A link to a heading scrolls to it.
+  fixLink: ( link, element, readme, addressOf ) => {
     const href = link.getAttribute( 'href' );
     if ( Loaders.isExternal( href ) ) { return; }
     const [ path, heading = '' ] = ( href.startsWith( `#${ readme }#` ) ? href.slice( readme.length + 1 ) : href ).split( '#' );
     if ( path ) {
-      link.href = Router.build( { ...Router.parse( repoUrl ), path: Loaders.resolvePath( readme, path.split( '?' )[ 0 ] ), heading: Router.decode( heading ) }, repoUrl );
+      link.href = addressOf( path.split( '?' )[ 0 ], Router.decode( heading ) );
     } else {
       link.addEventListener( 'click', ( event ) => {
         event.preventDefault();

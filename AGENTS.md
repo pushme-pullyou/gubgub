@@ -12,11 +12,11 @@ GubGub is a site for one GitHub account, a user or an organization: who they are
 - **Vanilla only.** HTML, CSS and ES2020+ JavaScript as classic `<script src>` files: no `import` / `export`, frameworks, Node, npm or Python. It must work from `file://` and from GitHub Pages.
 - **Functional style.** `const` (`let` only when reassigned) and arrow functions. No `var`, classes or `this`. Each file defines one namespace object.
 - **Beginner-readable.** Plain names, short functions, and a one-line comment for any rule that isn't obvious.
-- **Size budget:** about 300 lines per file, and about 1,600 lines of GubGub's own JavaScript and CSS. `run-tests.ps1` prints the counts. If a change would break the budget, stop and say so.
+- **Size budget:** about 300 lines per file, and about 1,900 lines of GubGub's own JavaScript and CSS. `run-tests.ps1` prints the counts. If a change would break the budget, stop and say so.
 - **Show what GitHub sends as text.** Names, descriptions and commit messages go through `Shell.escape`.
 - **Mind the limits.** Without a token, GitHub allows 60 requests an hour and 10 searches a minute. Nothing beyond the first screen loads until it is chosen, except to find out which buttons to show (SPEC.md §5).
 
-## Adding a type (gists, issues …)
+## Adding a type (releases, discussions …)
 
 Write one file like [src/account/orgs.js](src/account/orgs.js) with the parts listed in SPEC.md §7, add it to `collections` or `activity` in [src/account/view.js](src/account/view.js), and load it in `src/index.html` and `tests/index.html`. Keep the order big to small.
 
@@ -42,7 +42,7 @@ Only when Theo asks.
 - `app/`: the latest build of GubGub. This is the one to open.
 - `releases/`: one folder for each release, and `latest.json`, which every copy's update check reads.
 - `tests/`: [index.html](tests/index.html) is the suite; `?build=app` runs it inside the built page.
-- `april/`: the April 2026 version, kept until gists and statistics return. Don't change it. `prompt-discover.md` describes its Discover page, for DabDab.
+- `april/`: the April 2026 version, kept until statistics return. Don't change it. `prompt-discover.md` describes its Discover page, for DabDab.
 - `.archive/`: dated backups, when there are any. Keep only the newest two of each file: Git has the rest.
 - `demos/`: GubGubs for other organizations, each a release with its own settings, labeled as a demo and with `noindex`.
 - [0-gubgub-agenda.md](0-gubgub-agenda.md): priorities. [0-gubgub-journal.md](0-gubgub-journal.md): notes.

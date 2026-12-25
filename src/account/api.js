@@ -61,7 +61,7 @@ const AccountApi = {
   profile: async ( name ) => {
     const user = await AccountApi.get( `/users/${ encodeURIComponent( name ) }`, name );
     return { login: user.login, type: user.type, avatar: user.avatar_url, name: user.name, about: user.bio,
-      website: user.blog, location: user.location, repos: user.public_repos, followers: user.followers };
+      website: user.blog, location: user.location, repos: user.public_repos, gists: user.public_gists, followers: user.followers };
   },
 
 };

@@ -43,7 +43,7 @@ test( 'welcome: the home repo\'s README opens first, with the commits a click aw
   assertEqual( page.askedRaw, 'https://raw.githubusercontent.com/someone/someone.github.io/HEAD/README.md' );
   assertEqual( page.find( '.activity h1' ).textContent, 'Hello' );
   assertEqual( commitSearch( page ), '', 'commits were asked for:' );
-  assertEqual( activityLinks( page ), [ [ 'Welcome', '' ], [ 'Commits', '?show=commits' ] ] );
+  assertEqual( activityLinks( page ), [ [ 'Welcome', '' ], [ 'Commits', '?show=commits' ], [ 'Issues + PRs', '?show=issues' ] ] );
 }, { readme: '# Hello' } ) );
 
 test( 'welcome: links to files open them on the Repo page, and other links are left alone', () => atHome( {}, ( page ) => {
@@ -57,33 +57,33 @@ test( 'welcome: links to files open them on the Repo page, and other links are l
 
 test( 'welcome: without a README, the commits show and nothing offers a welcome', () => atHome( {}, ( page ) => {
   assert( commitSearch( page ), 'no commits' );
-  assertEqual( activityLinks( page ), [] );
+  assertEqual( activityLinks( page ).map( ( [ label ] ) => label ), [ 'Commits', 'Issues + PRs' ] );
 } ) );
 
 test( 'welcome: without a home repo, the README from the account\'s GitHub page takes its place', async () => {
   const only = ( end ) => ( { readme: ( url ) => ( url.endsWith( end ) ? '# Profile' : '' ) } );
-  const isShown = ( page ) => assertEqual( [ page.find( '.activity h1' )?.textContent, activityLinks( page ).length ], [ 'Profile', 2 ] );
+  const isShown = ( page ) => assertEqual( [ page.find( '.activity h1' )?.textContent, activityLinks( page ).length ], [ 'Profile', 3 ] );
   await atHome( {}, isShown, only( '/someone/someone/HEAD/README.md' ) );
   await withAccount( withPeople( 1 ), isShown, 'club', null, only( '/club/.github/HEAD/profile/README.md' ).readme );
 } );
 
 test( 'types: choosing on one side keeps the other', () => atHome( {}, ( page ) => {
-  assertEqual( page.find( '.collections h2' ).textContent, 'Organizations' );
+  assertEqual( labelOf( page.find( '.fold.open h2 a' ) ), 'Organizations' );
   assertEqual( page.find( '.activity h2' ).textContent, 'Commits' );
-  assertEqual( activityLinks( page ), [ [ 'Welcome', '?show=orgs' ], [ 'Commits', '?show=orgs+commits' ] ] );
+  assertEqual( activityLinks( page ), [ [ 'Welcome', '?show=orgs' ], [ 'Commits', '?show=orgs+commits' ], [ 'Issues + PRs', '?show=orgs+issues' ] ] );
 }, { show: 'orgs commits', readme: '# Hello' } ) );
 
 test( 'settings: featured repos come first, hidden ones are left out of the list and the count', () => atHome( { featured: [ 'Alpha' ], hiddenRepos: [ 'beta' ] }, ( page ) => {
   assertEqual( page.names(), [ 'alpha', 'gamma' ] );
   assertEqual( page.find( '.collections .mark' ).textContent, 'featured' );
-  assertEqual( page.find( '.collections .list-count' ).textContent, '2' );
+  assertEqual( page.find( '.fold.open .fold-count' ).textContent, '2' );
 } ) );
 
 test( 'settings: organizations adds the ones GitHub doesn\'t show, in their place and once each', async () => {
   const organizations = [ 'my-club', 'CLUB', '<b>' ];
   await withSettings( { owner: 'someone', organizations }, () => withAccount( withOrgs, ( page ) => {
     assertEqual( page.names(), [ 'Club', 'my-club', 'zeta' ] );
-    assertEqual( page.find( '.collections .list-count' ).textContent, '3' );
+    assertEqual( page.find( '.fold.open .fold-count' ).textContent, '3' );
   }, 'someone', 'orgs' ) );
   await withSettings( { owner: 'other', organizations }, () => withAccount( withOrgs, ( page ) => assertEqual( page.names(), [ 'Club', 'zeta' ], 'a guest\'s list:' ), 'someone', 'orgs' ) );
   await withSettings( { owner: 'club', organizations }, () => withAccount( withPeople( 1 ), ( page ) => assertEqual( page.names(), [ 'person0' ] ), 'club', 'people' ) );
@@ -95,7 +95,7 @@ test( 'settings: they don\'t touch someone else\'s repos', () => withSettings( {
 
 test( 'settings: show chooses the types', () => atHome( { show: [ 'repos', 'commits' ] }, ( page ) => {
   assertEqual( page.askedRaw, undefined );
-  assertEqual( [ typeLinks( page ).length, activityLinks( page ).length ], [ 0, 0 ] );
+  assertEqual( [ typeLinks( page ).length, activityLinks( page ).length ], [ 1, 0 ] );
 }, { readme: '# Hello' } ) );
 
 test( 'home: the owner\'s own address is the bare page, and only About asks for an unknown owner', async () => {

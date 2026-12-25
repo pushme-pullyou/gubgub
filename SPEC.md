@@ -18,8 +18,9 @@ Settled with Theo, 2026-12-16. Use these words in the spec, the README, the code
 ├─ PROFILE ──────────────────────────────────────────────────────┤
 │ (picture) Ladybug Tools · 125 public repos · 504 followers     │
 ├─ LEFT PANEL ────────────┬─ RIGHT PANEL ────────────────────────┤
-│ [People] [Repos] …      │ [Welcome] [Commits]                  │
-│ a list                  │ a README, or a list                  │
+│ ▸ People             13 │ [Welcome] [Commits]                  │
+│ ▾ Repos              36 │ a README, or a list                  │
+│   a list                │                                      │
 ├─ FOOTER ────────────────┴──────────────────────────────────────┤
 ```
 
@@ -109,6 +110,7 @@ Settled 2026-12-16.
 | 15 | **GubGub has numbered releases,** and each copy pulls its own update, as TooToo's do | People install it now |
 | 16 | **The GubGub repo's own `index.html` is a TooToo.** GubGub's latest build is in `app/`, and its releases are in `releases/` | It is a repo like any other, and this is how its files are seen |
 | 17 | **Anyone can try it from a link:** `?for=name`, which wins over the file (§4) | People want to see what it looks like when they own it, before installing anything |
+| 18 | **The left panel is an accordion, with one section open at a time** (§4). Issues and pull requests will go in Activity, on the right. Theo, 2026-12-24 | It has room for more types than a row of buttons, and shows how many there are of each |
 
 ## 4. What the reader sees
 
@@ -124,7 +126,7 @@ A block near the top of `index.html`, between `GUBGUB-CONFIG-START` and `GUBGUB-
 | `hiddenRepos` | Repos left out of the list | None |
 | `hiddenFolders` | Folders left out of the file list, by name, at any depth. A link to a file inside one still opens it | None. Names that start with a dot are always left out |
 | `organizations` | The owner's organizations that GitHub doesn't show (§5), to add to their list. Everyone who opens the page sees the names | None |
-| `show` | Which types appear, and in what order: `'orgs'`, `'people'`, `'repos'`, `'projects'`, `'packages'`, `'welcome'`, `'commits'` | All, big to small, except `'packages'`, which shows only when it is named here. Each panel is separate: one with no type named here keeps all of its own, so `[ 'repos' ]` still shows Welcome and Commits |
+| `show` | Which types appear, and in what order: `'orgs'`, `'people'`, `'repos'`, `'projects'`, `'gists'`, `'packages'`, `'welcome'`, `'commits'`, `'issues'` | All, big to small, except `'packages'`, which shows only when it is named here. Each panel is separate: one with no type named here keeps all of its own, so `[ 'repos' ]` still shows Welcome and Commits |
 | `appName`, `subtitle`, `description`, colors, fonts, icon, dark mode, links, `storagePrefix` | The same as in TooToo. `description` shows after the owner's name, in About and in search results; `subtitle` replaces it after the name | The full name, and the description on GitHub |
 | `checkForUpdates` | `false` turns off the check for a newer release (§5) | `true` |
 | `noindex` | `true` asks search engines not to list the site | `false` |
@@ -184,21 +186,23 @@ In About, as in TooToo: "Show me …".
 
 ### Account page
 
-**Order: big to small,** on the page, in each row of type buttons, and from top to bottom on a phone.
+**Order: big to small,** on the page, in the left panel's headings and the right panel's buttons, and from top to bottom on a phone.
 
 ```text
 Theo Armour · 36 repos · 148 followers
 
 Collections                  Activity
-[Orgs] [Repos] [Projects]    [Welcome] [Commits] [Issues]
-  pages        today           Former architect, perpetual
-  collection   yesterday       software developer, budding
-  sandbox      5 days ago      ancestor and lifelong learner…
+▸ Organizations      35      [Welcome] [Commits] [Issues]
+▾ Repos              36        Former architect, perpetual
+  pages        today           software developer, budding
+  collection   yesterday       ancestor and lifelong learner…
+  sandbox      5 days ago
+▸ Projects            2
 ```
 
 An organization's page has **People**, GitHub's own word, where a person's has **Orgs**.
 
-* **Profile,** for a guest: picture, name, description, location, and counts of repos and followers. An organization is labelled as one. Summary numbers ("Stats" in the April version) belong here
+* **Profile,** for a guest: picture, name, description, location, and counts of repos and followers. An organization is labelled as one. It is one line, to leave the height to the panels: a long description is cut short, and its tooltip has all of it (Theo, 2026-12-24). On a phone it may take more lines. Summary numbers ("Stats" in the April version) belong here
 * **Collections:** things that exist. **Repos,** which it starts on: every repo, with description, language, stars and last push. Before it, one type that depends on the owner:
   * **Organizations,** for a person: the memberships they have made public, and those named in the settings. A click on one shows its Welcome in the panel beside the list, as a click on a repo shows its README (below). (Theo, 2026-12-24)
   * **People,** for an organization: its members, as far as GitHub shows them (§5), 100 at a time. A click on one shows their Welcome too
@@ -206,20 +210,27 @@ An organization's page has **People**, GitHub's own word, where a person's has *
   * Featured repos come first
   * Sorted by last push; can also sort by name or stars
   * A filter box
-  * **Language and topic buttons** that narrow the list, the most common first, with counts. One language and one topic can be combined, and a second click undoes a choice. The first 8 of each show, with the rest behind "+9 more". So are topics that only one repo has, since they don't group anything. They count only the repos loaded so far, and say so. They cost no request: both come with the repo list
+  * **Language and topic buttons** that narrow the list, behind a **Narrow** button that says what is chosen (Theo, 2026-12-24), the most common first, with counts. One language and one topic can be combined, and a second click undoes a choice. The first 8 of each show, with the rest behind "+9 more". So are topics that only one repo has, since they don't group anything. They count only the repos loaded so far, and say so. They cost no request: both come with the repo list
   * Forks, archived and private repos are marked
   * **A click on a repo's name shows its README in the panel beside the list,** so many repos can be looked through quickly. ↑ and ↓ go to the next one. **Open all files** there leads to the repo page; a Ctrl-click on the name does too, in a new tab. (Theo, 2026-12-16)
 * **Projects:** the account's GitHub projects, the last updated first, at most the newest 100. Each opens on GitHub
-* **Packages ↗** is only a link to GitHub, which won't list them without a token. GubGub can't tell whether there are any, so the button shows only when the `show` setting names it
-* **No buttons for what isn't there** (Theo, 2026-12-16). Organizations, People and Projects get a button only when there is something in them. When GitHub doesn't answer, the button shows, except Projects when the token can't see projects and the 60 requests without one are used up (§5)
+* **Gists,** for a person: their public ones, the last updated first, 100 at a time. Each is named by its description, or else its first file. A click shows its first file in the panel beside the list, with a button for each file when there are more. (Theo, 2026-12-24)
+* **Packages ↗** is only a link to GitHub, which won't list them without a token. GubGub can't tell whether there are any, so its heading shows only when the `show` setting names it
+* **No headings for what isn't there** (Theo, 2026-12-16). Organizations, People, Projects and Gists get a heading only when there is something in them. When GitHub doesn't answer, the heading shows, except Projects when the token can't see projects and the 60 requests without one are used up (§5)
 * **The two panels** scroll separately. The bar between them can be dragged, and its place is remembered. On a phone there is no bar: one panel is above the other
 * **Activity:** things that happened, newest first. The first version has one type, **Commits:** the latest 100, grouped by day and then by repo. Each shows its message and time. The repo name opens the repo page; the message opens the commit on GitHub. The same message several times in a row is one line, such as "Update notes × 10"
+* **Issues and pull requests,** in one list behind **Issues + PRs**, by the day of their last change and then by repo, 100 at a time. A person's are the ones they opened, in anyone's repos; an organization's are all those in its repos. **Narrow** picks issues or pull requests, and open, draft, merged or closed. Each opens on GitHub. (Theo, 2026-12-24)
 * **A guest with only one repo opens on that repo's files** (Theo, 2026-12-16), since a list of one is no use. The line above the files leads to the account page, with `&show=repos`; any address with `show=` stays there. Back skips the account page. The owner's front page never does this, and an account whose only repo is empty doesn't either
 * **When there is nothing to show,** the page says so plainly: no public repos, no recent commits, or no such account
 
 **Which types earn a place:** the ones that help answer the three questions in §1. Anything else, such as packages, sponsors or stars, can be a plain link to GitHub.
 
-**The row of type buttons** appears once a side has a second type. Then each choice gets its own address, such as `?owner=theo-armour&show=issues`. Choosing on one side leaves the other as it was: `?show=orgs+commits`. Types that need a token are marked 🔑.
+**The left panel is an accordion** (Theo, 2026-12-24). Each type has a heading with its count, and one is open at a time, starting on Repos. The headings stay in view while the open list scrolls. Opening one happens in place, so what is on show at the right stays, and a list keeps its filter for the next time. The counts cost no request: they come from the lists, their saved copies or the profile. A heading is a link, so a Ctrl-click opens it in a new tab. Back leaves the page: it doesn't step through the sections.
+
+**The right panel has a row of buttons,** which appears once there is a second type. The title of what is on show shares their line when there is room.
+
+
+Each choice has its own address, such as `?owner=theo-armour&show=orgs`. Choosing on one side leaves the other as it was: `?show=orgs+commits`. Types that need a token are marked 🔑.
 
 ### Repo page
 
@@ -239,7 +250,7 @@ Checked against the live API on 2026-12-16.
 
 **Why search for the repos?** `/users/{name}/repos` gives the same list but counts against the 60, and it leaves out private repos even when a token can read them. Search includes them. It stops at 1,000 repos for one account.
 
-A person's organizations (`/users/{name}/orgs`) and an organization's people (`/orgs/{name}/members`) count against the 60 too, and so do projects (`/users/{name}/projectsV2`, for organizations as well). Both are asked for once the profile and repos are in, to know which buttons to show, and the answer is kept for a day. So a new account costs three of the 60. A token without the `project` permission gets "not found" for public projects too, so they are then asked for again without it. The welcome and the READMEs of public repos come from `raw.githubusercontent.com`, which doesn't count. A private repo's README goes through the API, with the token.
+A person's organizations (`/users/{name}/orgs`) and an organization's people (`/orgs/{name}/members`) count against the 60 too, and so do projects (`/users/{name}/projectsV2`, for organizations as well). Both are asked for once the profile and repos are in, to know which buttons to show, and the answer is kept for a day. So a new account costs three of the 60. A person's gists (`/users/{name}/gists`) cost one more, only when that section is opened: the profile already says how many there are. A token without the `project` permission gets "not found" for public projects too, so they are then asked for again without it. The welcome and the READMEs of public repos come from `raw.githubusercontent.com`, which doesn't count. A private repo's README goes through the API, with the token.
 
 **GitHub shows only public memberships** to anyone without a token, and a membership is private until its owner changes it. Checked 2026-12-16:
 
@@ -255,6 +266,8 @@ Opening a repo costs one more when its link names the branch, as the links in Co
 | New accounts | About 20, and at most 5 a minute |
 | New accounts, opening one repo in each | About 15 |
 | Accounts already seen that day | Only the 5 a minute applies |
+
+The issues come from one more search, `/search/issues`, only when they are chosen. It needs `advanced_search=true` to find issues and pull requests together when there is a token.
 
 ### The commit search
 
@@ -278,7 +291,7 @@ Opening a repo costs one more when its link names the branch, as the links in Co
 ### Saving requests
 
 * **The profile is kept for a day** in this browser. Names and pictures rarely change
-* **The lists are kept too, and shown at once** with the time they were fetched and a refresh button. After 10 minutes they are fetched again behind the saved copy
+* **The lists are kept too, and shown at once** with a ↻ button, whose tooltip has the time they were fetched. After 10 minutes they are fetched again behind the saved copy
 * Saved copies are cleared when the token is saved or removed, since they may name private repos. The newest 20 accounts are kept
 * Show each part as it arrives. If one request fails, the others still show
 * **To consider later (Theo, 2026-12-16): don't ask for the profile until someone wants it.** The repo list already gives the picture, the login and whether it is an organization, so the header would lack only the full name, description, location and follower count. Accounts would then cost nothing against the 60. The header is already drawn this way when the profile can't be fetched, so it is a small change
@@ -306,14 +319,14 @@ The latest build, `app/index.html`, is stamped `dev` and never checks.
 
 | Area | First version | Later |
 | --- | --- | --- |
-| **Collections** | Organizations or people, and repos with sort, filter, languages and topics. Projects. A link to packages, if the owner wants it | Gists |
-| **Activity** | Welcome. Latest 100 commits by day and repo | Issues and pull requests first, then releases and discussions (needs a token). Older commits, a contributions calendar (needs a token) |
+| **Collections** | Organizations or people, and repos with sort, filter, languages and topics. Projects. Gists. A link to packages, if the owner wants it | |
+| **Activity** | Welcome. Latest 100 commits by day and repo. Issues and pull requests | Releases and discussions (needs a token). Older commits, a contributions calendar (needs a token) |
 | **Repo** | Everything TooToo's viewer does | Branch switcher, repo stats |
 | **Owner's settings** | The settings block (§4) | Groups of repos |
 | **Guests** | Name box and recent accounts, in About | |
 | **Not in GubGub** | Reading folders on disk: that is TooToo's job. Discover (suggested, popular and random accounts) and comparing several accounts: those will be DabDab's (2026-12-16) | |
 
-The April version also has gists and stats. They move to **Later** so that the first version stays small. The old page stays available until they return in `april/`.
+The April version also has stats. They are for **Later,** and the old page stays available in `april/` until they return. Gists returned 2026-12-24.
 
 ## 7. Architecture
 
@@ -336,8 +349,10 @@ src/
     welcome.js        an Activity type: the home repo's README
     repos.js          a Collections type: repos
     projects.js       a Collections type: GitHub projects
+    gists.js          a Collections type: gists, and how one is shown
     packages.js       a link to the packages on GitHub
     commits.js        an Activity type: commits
+    issues.js         an Activity type: issues and pull requests
     readme.js         draws a repo's README, for the welcome and the preview
     preview.js        a click on a repo, an organization or a person shows the README
     columns.js        the bar between the two panels
@@ -355,7 +370,7 @@ assemble.ps1          src/ → app/index.html, or a release
 run-tests.ps1         headless Chrome, PASS / FAIL
 ```
 
-**New code budget:** about 1,600 lines of JavaScript and CSS, not counting `shared/`. It is 1,515 on 2026-12-24.
+**New code budget:** about 1,900 lines of JavaScript and CSS, not counting `shared/` (raised from 1,600 by Theo, 2026-12-24, to make room for gists and issues). It is 1,767 on 2026-12-24.
 
 ### Types
 
@@ -372,9 +387,10 @@ Each type of thing is one object, the way each file type is in TooToo's loaders:
 | `draw( items )` | The HTML for the items |
 | `note` | Optional: a line under the list, such as what it leaves out |
 | `show( element, owner, accountType )` | Instead of the parts above, for a type that is a page and not a list. Only Welcome so far; gives `false` when there is nothing to show |
-| `link( owner, accountType )` | Instead of the parts above, for a button that only leads to GitHub. Only Packages so far |
+| `link( owner, accountType )` | Instead of the parts above, for a heading that only leads to GitHub. Only Packages so far |
 | `only` | Optional: `'User'` or `'Organization'`, when the type fits only one kind of account |
-| `oftenEmpty` | Optional: `true` when many accounts have none. The button then waits until `load` finds something, which costs a request |
+| `oftenEmpty` | Optional: `true` when many accounts have none. Its heading then waits until `load` finds something, which costs a request |
+| `inProfile` | Optional: the name of the count in the profile, such as `'gists'`. The heading then shows it, and an `oftenEmpty` type needs no request to know whether to show |
 | `onRequest` | Optional: `true` for a type that shows only when the `show` setting names it |
 
 `view.js` holds the types and knows nothing about any one of them. `list.js` does what every list needs: the filter, sort, saved copy, refresh and "Load more".

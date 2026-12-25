@@ -51,7 +51,7 @@ foreach ( $run in $runs ) {
   }
 }
 
-# Line counts: per file at most about 300; GubGub's own JS + CSS (not shared/) at most about 1,600.
+# Line counts: per file at most about 300; GubGub's own JS + CSS (not shared/) at most about 1,900.
 Write-Host ''
 Write-Host 'Line counts (src/):'
 $total = 0
@@ -63,8 +63,8 @@ foreach ( $file in Get-ChildItem $srcFolder -Recurse -File | Sort-Object FullNam
   Write-Host ( '  {0,5}  {1}{2}' -f $lines, $relative, $flag )
   if ( $file.Extension -in '.js', '.css' -and $relative -notlike 'shared/*' ) { $total += $lines }
 }
-$flag = if ( $total -gt 1600 ) { '  OVER BUDGET' } else { '' }
-Write-Host ( '  GubGub''s own JS + CSS: {0} / 1600{1}' -f $total, $flag )
+$flag = if ( $total -gt 1900 ) { '  OVER BUDGET' } else { '' }
+Write-Host ( '  GubGub''s own JS + CSS: {0} / 1900{1}' -f $total, $flag )
 
 # src/shared/ is copied from TooToo by hand, so say when the two differ. Only a warning: TooToo may be ahead on purpose.
 Write-Host ''

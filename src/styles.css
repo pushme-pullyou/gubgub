@@ -16,12 +16,11 @@ body.dark-mode { color-scheme: dark; }
 .account-view { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); height: 100vh; height: 100dvh; }
 .account-view .sidebar-toggle { display: none; }   /* no file tree here */
 .account { display: flex; flex-direction: column; min-height: 0; }
-.profile { padding: var(--space) var(--space) 0; }
 .jump { padding: 0 var(--space); }
 
 /* Collections and Activity side by side, each scrolling by itself, with a bar to drag between them.
    On a narrow screen one after the other, scrolling together, with buttons to jump. */
-.columns { flex: 1; min-height: 0; margin-top: var(--space); border-top: 1px solid var(--color-border);
+.columns { flex: 1; min-height: 0; border-top: 1px solid var(--color-border);
   display: grid; grid-template: minmax(0, 1fr) / var(--list-width, 40%) auto minmax(0, 1fr); }
 .collections, .activity { overflow: auto; min-width: 0; padding: 0 var(--space) var(--space); }
 .jump { display: none; gap: 0.5em; margin-top: var(--space); }
@@ -34,31 +33,39 @@ body.dark-mode { color-scheme: dark; }
   .columns:has( .markdown-body ) .activity { order: -1; }   /* the welcome says who this is, so it comes first */
 }
 
-.profile { display: flex; gap: var(--space); align-items: flex-start; }
+/* One line, to leave the height to the panels. The description is cut short, and is whole in its tooltip. */
+.profile { display: flex; gap: 0.6em; align-items: center; padding: 0.3em var(--space); }
+.profile > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75em; }
+.profile .avatar { display: block; width: 2em; height: 2em; }
+.profile .about { flex: 1 1 10em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile .missing { flex-basis: 100%; }
 .profile[hidden] { display: none; }   /* on the front page */
-.profile[hidden] ~ .columns { margin-top: 0; border-top: 0; }
-.profile h1, .profile p { margin: 0 0 0.25em; overflow-wrap: anywhere; }
+.profile[hidden] ~ .columns { border-top: 0; }
+.profile h1, .profile p { margin: 0; overflow-wrap: anywhere; }
+.profile h1 { font-size: var(--font-size-title); line-height: 1.2; }
 .profile h1 a { text-decoration: none; }
 .profile h1 a:hover { text-decoration: underline; }
 .avatar { width: 5em; height: 5em; border-radius: var(--radius); flex: none; background: #fff; }   /* for see-through pictures in dark mode */
 .facts { color: var(--color-muted); font-size: 0.9em; }
 
-.list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; margin-top: var(--space); }
+.list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; margin: 0.5em 0; }
 .list-tools h2 { margin: 0; }
 .list-tools input, .list-tools select { font: inherit; padding: 0.2em 0.4em; }
 .list-filter { flex: 1; min-width: 8em; }
 .list-count { color: var(--color-muted); }
-.list-status { margin: 0; padding: 0.5em 0; font-size: 0.9em; }
+.list-status { margin: 0; padding: 0; font-size: 0.9em; }
+.list-status:not(:empty) { padding-bottom: 0.5em; }
+.narrow-toggle { max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .narrow p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25em; margin: 0 0 0.5em; }
 .narrow button { padding: 0.05em 0.5em; font-size: 0.85em; }
 .narrow small { color: inherit; opacity: 0.7; }
-.narrow [aria-pressed=true] { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
+.narrow [aria-pressed=true], .narrow-toggle.on { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
 .list ul { list-style: none; margin: 0; padding: 0; }
 .list h3 { margin: var(--space) 0 0.25em; }
 .list .commits { padding-left: 1em; }
 .commits a { color: var(--color-text); text-decoration: none; overflow-wrap: anywhere; }
 .commits a:hover { text-decoration: underline; }
-.item { padding: 0.5em 0; border-top: 1px solid var(--color-border); }
+.item { padding: 0.35em 0; border-top: 1px solid var(--color-border); }
 .item p { margin: 0.15em 0 0; overflow-wrap: anywhere; }
 .item-name { font-weight: bold; text-decoration: none; }
 .item-name:hover { text-decoration: underline; }
@@ -77,9 +84,37 @@ body.dark-mode { color-scheme: dark; }
 .name-message { flex-basis: 100%; margin: 0; }
 .name-message:empty { display: none; }
 
+/* ── The accordion in Collections: the headings stay in view, and the open list scrolls between them ── */
+
+.collections { display: flex; flex-direction: column; padding: 0; }
+.fold { flex: none; border-bottom: 1px solid var(--color-border); }
+.fold.open { flex: 1 0 12em; height: 12em; display: flex; flex-direction: column; }   /* it grows to fill the panel */
+.fold[hidden], .fold > .pane[hidden] { display: none; }
+.fold > .pane { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--space) var(--space); }
+.fold > h2 { margin: 0; font-size: 1.15em; }
+.fold > h2 a { display: flex; gap: 0.5em; align-items: baseline; padding: 0.3em var(--space); color: var(--color-text); text-decoration: none; scroll-margin-top: 3em; }
+.fold > h2 a:hover { background: var(--color-active); }
+.fold > h2 a[aria-expanded]::before { content: '▸'; color: var(--color-muted); }
+.fold > h2 a[aria-expanded=true]::before { content: '▾'; }
+.fold-count { margin-left: auto; color: var(--color-muted); font-family: var(--font-body); font-weight: normal; }
+@media (max-width: 800px) {
+  .fold.open { display: block; height: auto; }
+  .fold > .pane { overflow: visible; }
+}
+
 /* ── Type buttons, organizations and people ── */
 
-.types:not(:empty) { margin-top: var(--space); }
+/* The buttons, then the title or the tools of what is below them, on one line when there is room. */
+.activity { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; column-gap: 0.75em; }
+.activity > .pane { display: contents; }
+.activity > .pane > * { flex: 0 0 100%; min-width: 0; }
+.activity > .pane > .list-tools { flex: 1 1 16em; }
+.activity > .pane > .list-more { flex: none; }
+.types:not(:empty) { margin: 0.5em 0; }
+.types:not(:empty) + .pane h2:has( + .list-filter ) { display: none; }   /* the chosen button says it */
+.activity .markdown-body > :first-child { margin-top: 0.25em; }
 .types [aria-current] { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
+.gist-file { overflow-wrap: anywhere; }
+.narrow:has( + .gist-file ) { margin-top: 0.5em; }
 .org { display: flex; gap: 0.75em; align-items: flex-start; }
 .org .avatar { width: 2.5em; height: 2.5em; }

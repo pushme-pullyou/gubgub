@@ -42,9 +42,12 @@ const Commits = {
     return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : full;
   },
 
-  draw: ( commits ) => [ ...Commits.groupBy( commits, ( commit ) => Commits.dayLabel( commit.date ) ) ].map( ( [ day, ofDay ] ) => `
+  draw: ( commits ) => Commits.byDay( commits, ( repo, ofRepo ) => Commits.foldRepeats( ofRepo ).map( ( group ) => Commits.lineHtml( repo, group ) ).join( '' ) ),
+
+  // Anything with a date and a repo, by day and then by repo. linesHtml( repo, items ): the <li>s for one repo.
+  byDay: ( items, linesHtml ) => [ ...Commits.groupBy( items, ( item ) => Commits.dayLabel( item.date ) ) ].map( ( [ day, ofDay ] ) => `
     <h3>${ Shell.escape( day ) }</h3>
-    ${ [ ...Commits.groupBy( ofDay, ( commit ) => commit.repo ) ].map( ( [ repo, ofRepo ] ) => Commits.repoHtml( repo, ofRepo ) ).join( '' ) }` ).join( '' ),
+    ${ [ ...Commits.groupBy( ofDay, ( item ) => item.repo ) ].map( ( [ repo, ofRepo ] ) => Commits.repoHtml( repo, ofRepo[ 0 ].private, linesHtml( repo, ofRepo ) ) ).join( '' ) }` ).join( '' ),
 
   // Commits in a row with the same message and person → one group: [ [ newest, …, oldest ], … ].
   foldRepeats: ( commits ) => commits.reduce( ( groups, commit ) => {
@@ -65,13 +68,13 @@ const Commits = {
   },
 
   // HEAD is the default branch, whatever its name: naming it saves a request when the repo opens.
-  repoHtml: ( fullName, commits ) => {
+  repoHtml: ( fullName, isPrivate, lines ) => {
     const esc = Shell.escape;
     const [ owner, repo ] = fullName.split( '/' );
     return `<div class="item">
       <a class="item-name" href="${ esc( Shell.pageUrl( owner, repo, 'HEAD' ) ) }">${ esc( fullName ) }</a>
-      ${ commits[ 0 ].private ? '<span class="mark">🔒 private</span>' : '' }
-      <ul class="commits">${ Commits.foldRepeats( commits ).map( ( group ) => Commits.lineHtml( fullName, group ) ).join( '' ) }</ul>
+      ${ isPrivate ? '<span class="mark">🔒 private</span>' : '' }
+      <ul class="commits">${ lines }</ul>
     </div>`;
   },
 

@@ -4,6 +4,7 @@ const Repos = {
 
   name: 'repos',
   label: 'Repos',
+  inProfile: 'repos',
 
   // Repo search doesn't count against the 60 an hour, and with a token it includes private repos.
   // fork:true means "forks as well".
