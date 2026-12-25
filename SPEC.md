@@ -1,6 +1,6 @@
 # GubGub: Specification
 
-**Status:** revised 2026-12-16. Stages 1–8 are built; 9 is to come · **Created:** 2026-12-16 · **Owner:** Theo
+**Status:** revised 2026-12-24. Stages 1–9 are built · **Created:** 2026-12-16 · **Owner:** Theo
 
 GubGub is a site for one GitHub account, a user or an organization. It shows who they are, everything they have, and what they have been working on, with every file a click away.
 
@@ -96,7 +96,7 @@ Settled 2026-12-16.
 | 2 | **Two pages: Account and Repo.** Account is new. Repo is TooToo's tree and file viewer | Only half of the app has to be written |
 | 3 | **Big to small.** The account page runs from the person or organization to their organizations, repos and gists, then commits and issues. Revised 2026-12-16; it was "Activity first" | Theo's preference: the page reads from the whole to the parts. Recent commits still show on the first screen, beside the repos |
 | 4 | **Commits come from GitHub's commit search**, not its events feed (§5) | One request, with messages, for people and organizations |
-| 5 | **The first screen makes three requests, and only one counts** against the 60 an hour GitHub allows without a token (§5) | The other two are searches, which have their own limit |
+| 5 | **The first screen makes three requests, and only one counts** against the 60 an hour GitHub allows without a token. Finding out which buttons to show then takes two more, so a new account costs three (§5) | The other two on the first screen are searches, which have their own limit |
 | 6 | **Same addresses as TooToo:** `?owner=` and `?repo=`, then `#path` (§4) | TooToo's router already reads them, and any TooToo link works in GubGub |
 | 7 | **One GubGub per account, each with its own settings** (§4). Revised 2026-12-16; it was "One hosted page, no installs" | The owner's needs come first. Exploring many accounts is DabDab's job |
 | 8 | **Works without a token.** A token raises the limits and shows private repos it can read | Same as TooToo |
@@ -124,8 +124,10 @@ A block near the top of `index.html`, between `GUBGUB-CONFIG-START` and `GUBGUB-
 | `hiddenRepos` | Repos left out of the list | None |
 | `hiddenFolders` | Folders left out of the file list, by name, at any depth. A link to a file inside one still opens it | None. Names that start with a dot are always left out |
 | `organizations` | The owner's organizations that GitHub doesn't show (§5), to add to their list. Everyone who opens the page sees the names | None |
-| `show` | Which types appear, and in what order: `'orgs'`, `'people'`, `'repos'`, `'projects'`, `'packages'`, `'welcome'`, `'commits'` | All, big to small, except `'packages'`, which shows only when it is named here |
+| `show` | Which types appear, and in what order: `'orgs'`, `'people'`, `'repos'`, `'projects'`, `'packages'`, `'welcome'`, `'commits'` | All, big to small, except `'packages'`, which shows only when it is named here. Each panel is separate: one with no type named here keeps all of its own, so `[ 'repos' ]` still shows Welcome and Commits |
 | `appName`, `subtitle`, `description`, colors, fonts, icon, dark mode, links, `storagePrefix` | The same as in TooToo. `description` shows after the owner's name, in About and in search results; `subtitle` replaces it after the name | The full name, and the description on GitHub |
+| `checkForUpdates` | `false` turns off the check for a newer release (§5) | `true` |
+| `noindex` | `true` asks search engines not to list the site | `false` |
 
 `featured`, `hiddenRepos` and `hiddenFolders` apply only to the owner's own repos. `featured` reorders the repos loaded so far, 100 at a time.
 
@@ -164,7 +166,7 @@ Moving between accounts and repos is an ordinary link that loads the page again.
 
 It is the owner's account page, with one more choice beside Commits: **Welcome**, the home repo's README. When the home repo has none, it is the profile README: `name/name` for a person, `.github/profile/README.md` for an organization. The page starts there, or on Commits when there is neither. So a home repo that has a good README today, such as `theo-armour.github.io`, keeps it as the first thing people read, and gains the lists beside it.
 
-Links in the README to files in the home repo open those files on the repo page. On a phone the welcome comes before the lists. The README must be called `README.md`, in the top folder.
+Links in the README to files in the home repo open those files on the repo page. On a phone the welcome comes before the lists. The README must be in the top folder, and called `README.md`, `readme.md` or `README.rst`.
 
 ### Going from one GubGub to another
 
@@ -250,9 +252,10 @@ Opening a repo costs one more when its link names the branch, as the links in Co
 
 | Without a token, in an hour | |
 | --- | --- |
-| New accounts | 60, and at most 5 a minute |
-| New accounts, opening one repo in each | 30 |
+| New accounts | About 20, and at most 5 a minute |
+| New accounts, opening one repo in each | About 15 |
 | Accounts already seen that day | Only the 5 a minute applies |
+
 ### The commit search
 
 * **A person:** `author:{name}`. This finds their commits in **other people's** repos too, which a repo list can't show
@@ -281,6 +284,17 @@ Opening a repo costs one more when its link names the branch, as the links in Co
 * **To consider later (Theo, 2026-12-16): don't ask for the profile until someone wants it.** The repo list already gives the picture, the login and whether it is an organization, so the header would lack only the full name, description, location and follower count. Accounts would then cost nothing against the 60. The header is already drawn this way when the profile can't be fetched, so it is a small change
 * **The ⚙️ button's tooltip shows how many requests are left this hour,** and so does the token box. GitHub sends the number with every answer, so it costs nothing.
 * When a limit is reached, say which one, when it resets, and offer the token box
+
+### Keeping the token safe
+
+*Draft, 2026-12-24, for Theo to look over.*
+
+* **Where it is:** in this browser's storage, unencrypted, until the reader removes it. GubGub sends it only to `api.github.com`
+* **Who else can read it:** any script on the same site. All the Pages sites of one account are one site to the browser, so a page at `theo-armour.github.io/pages/` can read a token saved in the GubGub at `theo-armour.github.io`. From `file://`, other local pages can read it too
+* **So use a read-only token:** a fine-grained one, for only the repos it needs, with an end date
+* **Markdown** goes through DOMPurify, which removes scripts. A README can still embed a web page from elsewhere, which can't read the token
+* **HTML files** run their scripts in a sandbox that can't read the token. The exception is a file GubGub can load from the same Pages site, such as one in the owner's home repo: that runs as the real page, and can read it. So only people the owner trusts should be able to change those repos
+* **The token box says so:** it names who else can read the token, on `file://` and on Pages, and asks for a read-only one
 
 ### Updates
 
@@ -334,11 +348,14 @@ tests/                a test page with canned API answers, so it runs offline
 app/                  index.html: the latest build of GubGub, and the public demo
 releases/             rN/index.html for each release, and latest.json
 index.html            a TooToo, showing this repo
+demos/                GubGubs for other organizations, each a release with its own settings
+phylas-integrity.html sends old links on to the demo of that name in demos/
+404.html              what GitHub Pages shows for a missing page
 assemble.ps1          src/ → app/index.html, or a release
 run-tests.ps1         headless Chrome, PASS / FAIL
 ```
 
-**New code budget:** about 1,600 lines of JavaScript and CSS, not counting `shared/`. It is about 1,450 after stage 8.
+**New code budget:** about 1,600 lines of JavaScript and CSS, not counting `shared/`. It is 1,506 on 2026-12-24.
 
 ### Types
 
@@ -402,7 +419,7 @@ Stages 1–5 were built 2026-12-16. The revision:
 
    *Done when* you can go from Theo to `ladybug-tools` to one of its people and home again, and see all the Python repos of `nasa` loaded so far with one click
 8. **Releases.** `releases/r1/`, `latest.json`, the update notice, and a TooToo as this repo's `index.html`. Built 2026-12-16. *Done when* a copy can be updated and keeps its settings
-9. **First homes.** `theo-armour.github.io` and `pushme-pullyou.github.io`, which are TooToos today. *Done when* both are live and their old addresses still work
+9. **First homes.** `theo-armour.github.io` and `pushme-pullyou.github.io`, which were TooToos. Live 2026-12-16; old addresses checked 2026-12-24. *Done when* both are live and their old addresses still work
 
 The other organizations follow one at a time. Some already have a site of their own at their Pages address, and some are shared with other people, so each is looked at before anything is replaced.
 

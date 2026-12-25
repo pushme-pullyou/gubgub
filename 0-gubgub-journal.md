@@ -9,7 +9,6 @@ I would like to be able to view all their repositories and view all the files in
 
 Are there any similar applications on GitHub I should look at?
 
-
 ## 2026-04-29
 
 Worked with both Codex and Claude. Both useful and not conflicting much with each other

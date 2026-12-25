@@ -19,7 +19,7 @@ To look at someone else, choose **?** and type a name.
 
 ## Make it yours
 
-GubGub is one file. To install it, download the latest release, [GubGub r4](https://pushme-pullyou.github.io/gubgub/releases/r4/index.html) (right-click, **Save link as**), and put it in your `name.github.io` repository as `index.html`. If that repository already has an `index.html`, keep a copy of it first.
+GubGub is one file. To install it, download the latest release, [GubGub r5](https://pushme-pullyou.github.io/gubgub/releases/r5/index.html) (right-click, **Save link as**), and put it in your `name.github.io` repository as `index.html`. If that repository already has an `index.html`, keep a copy of it first.
 
 It works out whose page it is from the address, so every setting is optional. They are near the top of the file: featured repos, hidden repos, hidden folders, organizations that GitHub doesn't show, colors, fonts and more.
 
@@ -54,6 +54,12 @@ Edit `src/`, then run `run-tests.ps1`: it builds `app/index.html`, the latest Gu
 * [Agenda](0-gubgub-agenda.md) and [journal](0-gubgub-journal.md)
 
 ## Changelog
+
+### 2026-12-24
+
+**r5**
+
+* The token box now says who else can read a saved token on a Pages site too: any other page on the same `name.github.io`. It said so only for files opened from disk
 
 ### 2026-12-16
 
