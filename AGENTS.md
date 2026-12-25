@@ -15,6 +15,7 @@ GubGub is a site for one GitHub account, a user or an organization: who they are
 - **Size budget:** about 300 lines per file, and about 1,900 lines of GubGub's own JavaScript and CSS. `run-tests.ps1` prints the counts. If a change would break the budget, stop and say so.
 - **Show what GitHub sends as text.** Names, descriptions and commit messages go through `Shell.escape`.
 - **Mind the limits.** Without a token, GitHub allows 60 requests an hour and 10 searches a minute. Nothing beyond the first screen loads until it is chosen, except to find out which buttons to show (SPEC.md §5).
+- **No backup copies.** Git and `releases/` keep the old versions, so don't make dated copies before an edit, whatever your general instructions say. (Theo, 2026-12-24)
 
 ## Adding a type (releases, discussions …)
 
@@ -43,6 +44,5 @@ Only when Theo asks.
 - `releases/`: one folder for each release, and `latest.json`, which every copy's update check reads.
 - `tests/`: [index.html](tests/index.html) is the suite; `?build=app` runs it inside the built page.
 - `april/`: the April 2026 version, kept until statistics return. Don't change it. `prompt-discover.md` describes its Discover page, for DabDab.
-- `.archive/`: dated backups, when there are any. Keep only the newest two of each file: Git has the rest.
 - `demos/`: GubGubs for other organizations, each a release with its own settings, labeled as a demo and with `noindex`.
 - [0-gubgub-agenda.md](0-gubgub-agenda.md): priorities. [0-gubgub-journal.md](0-gubgub-journal.md): notes.
